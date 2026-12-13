@@ -37,8 +37,7 @@ cp .env.example server/.env          # then edit values
 export $(cat server/.env | xargs)    # or set the variables in your shell
 npm run install:all
 npm run db:setup                     # creates tables and loads the network
-npm run dev:server                   # API + WebSocket on :4000
-npm run dev:client                   # UI on :5173 (proxies /api and /ws)
+npm run dev                          # API + WebSocket on :4000 and UI on :5173 (proxies /api and /ws)
 ```
 
 Production: `npm run build` then `npm start`; the server also serves `client/dist`.
