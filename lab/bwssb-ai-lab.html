@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BWSSB.AI</title>
+<meta name="claude:search" content="BWSSB.AI is a holographic virtual water lab built on a simulated pipeline map of Indiranagar, Bengaluru. Users switch water flow and valves on and off, inject leaks, bursts, blockages, valve and sensor faults, and watch an AI digital twin detect, locate, isolate and repair them with live sensor readings and charts. Light, minimal control-room style, like a sci-fi assistant console or SCADA simulator.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f3f7f9;--pn:#fff;--ink:#0b2230;--mut:#557080;--ln:#d6e4eb;--holo:#00a3d4;--holo2:#7fdcf5;--hsoft:rgba(0,163,212,.08);--ok:#0f9e84;--warn:#d98700;--bad:#e0364c;--water:#1f6fe5}
+:root[data-theme=dark],:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+button{font:inherit;color:inherit}
+.app{display:grid;grid-template-rows:auto minmax(0,1fr);height:100%}
+header{display:flex;align-items:center;gap:10px 18px;padding:8px 16px;background:#fff;border-bottom:1px solid var(--ln);flex-wrap:wrap;position:relative;z-index:3}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.brand h1{font:700 26px/1 'Chakra Petch',system-ui,sans-serif;margin:0;color:var(--ink)}
+.brand h1 span{color:var(--holo)}
+.brand p{margin:2px 0 0;color:var(--mut);font-size:13px}
+.logo{width:40px;height:40px;flex:none}
+.logo .r1{transform-origin:20px 20px;animation:spin 9s linear infinite}
+.logo .r2{transform-origin:20px 20px;animation:spin 5s linear infinite reverse}
+.ctl{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap}
+.clock{font:600 20px/1 'Chakra Petch',sans-serif;font-variant-numeric:tabular-nums;padding:0 6px;text-align:right}
+.clock small{display:block;font:500 13px Inter,sans-serif;color:var(--mut);margin-top:2px}
+.btn{border:1px solid var(--ln);background:#fff;border-radius:8px;min-height:36px;padding:6px 12px;cursor:pointer;transition:border-color .15s,background .15s}
+.btn:hover{border-color:var(--holo);background:var(--hsoft)}
+.btn:focus-visible,.seg button:focus-visible,.tg:focus-visible,.tab:focus-visible{outline:2px solid var(--holo);outline-offset:2px}
+.btn.pri{background:var(--holo);border-color:var(--holo);color:#fff}
+.btn.pri:hover{background:#008fbb}
+.btn.bad{color:var(--bad);border-color:#f3c3ca}
+.btn.sm{min-height:32px;padding:4px 10px;font-size:13px}
+.seg{display:inline-flex;border:1px solid var(--ln);border-radius:8px;overflow:hidden;background:#fff}
+.seg button{border:0;background:none;padding:6px 10px;min-height:34px;cursor:pointer;font-size:13px;font-variant-numeric:tabular-nums}
+.seg button+button{border-left:1px solid var(--ln)}
+.seg button.on{background:var(--holo);color:#fff}
+.tg{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--ln);background:#fff;border-radius:8px;padding:6px 10px;min-height:36px;cursor:pointer;font-size:13px}
+.sw{width:30px;height:16px;border-radius:8px;background:#c3ccd2;position:relative;transition:background .2s;flex:none}
+.sw:after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:left .2s}
+.tg.on .sw{background:var(--holo)}.tg.on .sw:after{left:16px}
+.core{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);border:1px solid var(--ln);border-radius:20px;padding:6px 12px;background:#fbfeff}
+.core .dot{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px rgba(15,158,132,.15)}
+.core.w .dot{background:var(--warn);box-shadow:0 0 0 4px rgba(217,135,0,.18)}
+.core.b .dot{background:var(--bad);box-shadow:0 0 0 4px rgba(224,54,76,.18);animation:blink 1s steps(2) infinite}
+main{display:grid;grid-template-columns:minmax(0,1fr) 430px;min-height:0}
+#mapw{position:relative;overflow:hidden;min-height:0;background:#f3f4f1}
+#side{overflow-y:auto;border-left:1px solid var(--ln);background:#f8fbfc;padding:12px 14px 30px}
+@media(max-width:940px){body{overflow:auto}.app{height:auto;display:block}main{display:block}#mapw{height:64vh;min-height:420px}#side{border-left:0;border-top:1px solid var(--ln);overflow:visible}}
+/* map */
+#map{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#map:active{cursor:grabbing}
+#map path,#map rect,#map circle,#map ellipse{vector-effect:non-scaling-stroke}
+.rc,.rf,.oc,.of,.pp,.fl,.cand,.sec{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.rc{stroke:#d9d8d1}.rf{stroke:#fff}
+.rc1{stroke-width:calc(10px*var(--sr))}.rf1{stroke-width:calc(8px*var(--sr))}
+.rc2{stroke-width:calc(7px*var(--sr))}.rf2{stroke-width:calc(5.2px*var(--sr))}
+.rc3{stroke-width:calc(5px*var(--sr))}.rf3{stroke-width:calc(3.5px*var(--sr))}
+.oc{stroke:#e0ded7;stroke-width:calc(4.6px*var(--sr))}.of{stroke:#fff;stroke-width:calc(3.1px*var(--sr))}
+.pp{transition:stroke .4s}
+.t0{stroke-width:calc(4.2px*var(--sw))}.t1{stroke-width:calc(3.2px*var(--sw))}.t2{stroke-width:calc(2.3px*var(--sw))}.t3{stroke-width:calc(1.7px*var(--sw))}
+.pp.dry{stroke-dasharray:3 4}
+.fl{stroke-dasharray:.1 24}
+.fl.g{stroke:rgba(14,165,233,.35);stroke-width:calc(8px*var(--sw))}
+.fl.c{stroke:#6fd3ff;stroke-width:calc(3.6px*var(--sw))}
+.fl.b0{animation:flow 2.6s linear infinite}.fl.b1{animation:flow 1.5s linear infinite}.fl.b2{animation:flow .95s linear infinite}.fl.b3{animation:flow .6s linear infinite}
+.paused .fl{animation-play-state:paused}
+@keyframes flow{to{stroke-dashoffset:-24.1}}
+.hit{fill:none;stroke:transparent;stroke-width:14px;pointer-events:stroke;cursor:pointer}
+.sec{stroke:var(--holo);stroke-width:1px;stroke-dasharray:2 5;opacity:.55}
+.sec.al{stroke:var(--bad);stroke-width:2px;opacity:.9}
+.cand{stroke:var(--holo);stroke-width:calc(11px*var(--sw))}
+.lab,.area,.poi{pointer-events:none;fill:#66737b;paint-order:stroke;stroke:#fff;stroke-linejoin:round;display:none}
+.lab{font-size:calc(9.5px*var(--inv));stroke-width:calc(3px*var(--inv))}
+.lab.l0{display:inline}
+svg:not([data-z="0"]) .lab.l1{display:inline}
+svg[data-z="2"] .lab.l2,svg[data-z="3"] .lab.l2{display:inline}
+.area{font-size:calc(11.5px*var(--inv));stroke-width:calc(3px*var(--inv));fill:#86939a;display:inline}
+svg[data-z="3"] .area{display:none}
+.area.main{font-size:calc(16px*var(--inv));fill:#21404f;font-weight:600}
+.area.wtr{fill:#4f9bd0;font-style:italic}
+.poi{font-size:calc(9px*var(--inv));stroke-width:calc(2.6px*var(--inv))}
+svg:not([data-z="0"]) .poi{display:inline}
+.vl{cursor:pointer}
+.vl path{fill:#fff;stroke:#0a8db5;stroke-width:1.2}
+.vl.c path{fill:var(--bad);stroke:#fff}
+.vl.x path{fill:var(--warn);stroke:#fff}
+.vl.zn path{stroke-width:1.8}
+svg[data-z="0"] .vl:not(.c):not(.x),svg[data-z="1"] .vl.s:not(.c):not(.x){display:none}
+svg[data-z="0"] .sn:not(.b):not(.w):not(.o),svg[data-z="0"] #gC,svg[data-z="0"] .nd{display:none}
+.sec{display:none}.sec.al{display:inline}
+.sn{cursor:pointer}
+.sn rect{fill:#fff;stroke:var(--holo);stroke-width:1.4}
+.sn text{font:700 7px 'Chakra Petch',sans-serif;fill:#00789c;text-anchor:middle;pointer-events:none}
+.sn.w rect{fill:#fff4dc;stroke:var(--warn)}.sn.w text{fill:#8a5600}
+.sn.b rect{fill:var(--bad);stroke:#fff}.sn.b text{fill:#fff}
+.sn.o rect{fill:#eef1f3;stroke:#9aa7af;stroke-dasharray:2 2}.sn.o text{fill:#8a979f}
+.cl{stroke:#fff;stroke-width:1}
+.spin{animation:spin 7s linear infinite}
+.pulse{animation:pulse 1.5s ease-out infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{from{transform:scale(.5);opacity:.95}to{transform:scale(2.4);opacity:0}}
+@keyframes blink{50%{opacity:.35}}
+.scan{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,163,212,0) 0%,rgba(0,163,212,.05) 50%,rgba(0,163,212,0) 100%);background-size:100% 40%;background-repeat:no-repeat;animation:scan 7s linear infinite}
+@keyframes scan{from{background-position:0 -60%}to{background-position:0 160%}}
+.frame{position:absolute;inset:8px;pointer-events:none;border:1px solid rgba(0,163,212,.18);border-radius:6px}
+.frame:before,.frame:after{content:"";position:absolute;width:22px;height:22px;border:2px solid var(--holo)}
+.frame:before{left:-1px;top:-1px;border-right:0;border-bottom:0;border-radius:6px 0 0 0}
+.frame:after{right:-1px;bottom:-1px;border-left:0;border-top:0;border-radius:0 0 6px 0}
+.chain{display:flex;flex-direction:column;gap:0}
+.st{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 10px;background:none;border:0;border-bottom:1px solid #eef3f5;padding:7px 2px;cursor:pointer;font-size:13px;line-height:1.3;text-align:left;min-height:40px}.st:hover{background:var(--hsoft)}
+.st b{font-weight:600}
+.st small{color:var(--mut);font-size:13px}
+.st.down{background:#fff4f5}.st.down b{color:var(--bad)}
+.st .lv{grid-column:1/-1;height:4px;border-radius:2px;background:#e6eef2;margin-top:3px;overflow:hidden}.st .lv i{display:block;height:100%;background:var(--water)}
+.arrow{display:none}
+.lay{position:absolute;right:16px;top:70px;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.legend{margin-top:10px;font-size:13px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;color:var(--ink)}
+.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.note{position:absolute;left:16px;bottom:14px;font-size:13px;color:#5f6d75;background:rgba(255,255,255,.9);padding:3px 8px;border-radius:5px;pointer-events:none}
+.zc{position:absolute;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px}
+.zc div{display:flex;flex-direction:column;background:#fff;border-radius:8px;border:1px solid var(--ln);overflow:hidden}
+.zc button{width:44px;height:44px;border:0;background:#fff;font-size:20px;color:#456;cursor:pointer}
+.zc div button+button{border-top:1px solid var(--ln)}
+.zc button:hover{background:var(--hsoft)}
+.voice{position:absolute;left:50%;bottom:54px;transform:translateX(-50%);max-width:min(560px,86%);background:rgba(255,255,255,.96);border:1px solid var(--holo2);border-radius:10px;padding:8px 14px;font-size:13px;box-shadow:0 6px 24px rgba(0,120,170,.12);opacity:0;transition:opacity .4s;pointer-events:none}
+.voice.on{opacity:1}
+.voice b{font-family:'Chakra Petch',sans-serif;color:var(--holo)}
+/* side */
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--ln);margin:6px 0 12px;overflow-x:auto}
+.tab{border:0;background:none;padding:10px 10px;min-height:44px;cursor:pointer;color:var(--mut);border-bottom:2px solid transparent;font-weight:500;flex:none}
+.tab.on{color:var(--ink);border-bottom-color:var(--holo)}
+.tab .n[hidden]{display:none}.tab .n{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--bad);color:#fff;font-size:13px;line-height:18px;margin-left:4px}
+.pane{display:none}.pane.on{display:block}
+.hud{position:relative;background:#fff;border:1px solid var(--ln);border-radius:10px;padding:12px;margin-bottom:12px}
+.hud:before{content:"";position:absolute;left:-1px;top:-1px;width:14px;height:14px;border-left:2px solid var(--holo);border-top:2px solid var(--holo);border-radius:10px 0 0 0}
+.hud h3{margin:0 0 8px;font:600 15px 'Chakra Petch',sans-serif;display:flex;align-items:center;gap:8px}
+.hud h3 small{font:400 13px Inter,sans-serif;color:var(--mut);margin-left:auto}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.kpi{background:#fff;border:1px solid var(--ln);border-radius:10px;padding:8px 10px}
+.kpi span{display:block;color:var(--mut);font-size:13px}
+.kpi b{display:block;font:600 22px/1.15 'Chakra Petch',sans-serif;font-variant-numeric:tabular-nums}
+.kpi small{color:var(--mut);font-size:13px}
+.kpi.bad b{color:var(--bad)}.kpi.warn b{color:var(--warn)}
+.cv{display:block;width:100%;height:120px}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;font-size:13px;margin:6px 0 10px}
+.kv div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed #e6eef2;padding:2px 0}
+.kv span{color:var(--mut)}.kv b{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.lbl{font-size:13px;color:var(--mut);margin:10px 0 4px}
+.pill{font-size:13px;padding:1px 8px;border-radius:10px;background:#e8f7fb;color:#007aa0;font-weight:500;white-space:nowrap}
+.pill.bad{background:#fde8eb;color:var(--bad)}.pill.warn{background:#fff3dc;color:#9a5d00}.pill.ok{background:#e3f6f1;color:var(--ok)}.pill.mut{background:#eef2f4;color:var(--mut)}
+.ih{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ih b{font:600 16px 'Chakra Petch',sans-serif}
+.x{margin-left:auto;border:0;background:none;font-size:20px;cursor:pointer;color:var(--mut);width:36px;height:36px}
+.steps{list-style:none;margin:8px 0;padding:0;display:flex;flex-direction:column;gap:4px}
+.steps li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;font-size:13px;color:var(--mut);align-items:start}
+.steps li:before{content:"";width:12px;height:12px;border-radius:50%;border:2px solid #c9d6dd;margin-top:3px}
+.steps li.d{color:var(--ink)}.steps li.d:before{background:var(--ok);border-color:var(--ok)}
+.steps li.c{color:var(--ink);font-weight:500}.steps li.c:before{border-color:var(--holo);background:#fff;box-shadow:0 0 0 3px var(--hsoft)}
+.pg{height:4px;background:#e6eef2;border-radius:2px;margin-top:3px;overflow:hidden}.pg i{display:block;height:100%;width:0;background:var(--holo)}
+.inc p{margin:4px 0;font-size:13px}
+.inc.closed{opacity:.72}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--mut);font-weight:500;padding:4px 6px;border-bottom:1px solid var(--ln)}
+td{padding:5px 6px;border-bottom:1px solid #eef3f5;font-variant-numeric:tabular-nums}
+tr.sel td{background:var(--hsoft)}
+tbody tr{cursor:pointer}tbody tr:hover td{background:#f4fafc}
+.log{font-size:13px;max-height:320px;overflow-y:auto;display:flex;flex-direction:column;gap:3px}
+.log div{display:grid;grid-template-columns:62px minmax(0,1fr);gap:6px;border-bottom:1px dashed #e6eef2;padding:2px 0}
+.log time{color:var(--mut);font-variant-numeric:tabular-nums}
+.log .b{color:var(--bad)}.log .w{color:#9a5d00}.log .a{color:#007aa0}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.grid2 .btn{text-align:left;font-size:13px}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;font-size:13px;margin:6px 0}
+.rng input{grid-column:1/-1;width:100%;accent-color:var(--holo);height:28px}
+.rng output{font-weight:600;font-variant-numeric:tabular-nums}
+.notes{font-size:13px}.notes li{margin:3px 0}.notes h4{margin:12px 0 4px;font:600 14px 'Chakra Petch',sans-serif}
+.alarms{display:flex;flex-direction:column;gap:4px;font-size:13px}
+.alarms div{display:flex;gap:8px;align-items:center}
+.empty{color:var(--mut);font-size:13px}
+.ai{display:flex;gap:10px;align-items:flex-start}
+.ai .ring{flex:none;width:44px;height:44px}
+.ai p{margin:0;font-size:13px}
+.scroll{overflow-x:auto}
+@media(max-width:600px){.kv{grid-template-columns:minmax(0,1fr)}.brand h1{font-size:22px}}
+@media(prefers-reduced-motion:reduce){.fl,.spin,.pulse,.scan,.logo .r1,.logo .r2,.core.b .dot{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+ <div class="brand">
+  <svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="#cdeef8" stroke-width="2"/><g class="r1"><path d="M20 2a18 18 0 0 1 18 18" fill="none" stroke="#00a3d4" stroke-width="2.5" stroke-linecap="round"/></g><g class="r2"><path d="M20 9a11 11 0 0 1 0 22" fill="none" stroke="#7fdcf5" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 3"/></g><path d="M20 13c3 4 5 6.5 5 9a5 5 0 0 1-10 0c0-2.5 2-5 5-9z" fill="#1f6fe5"/></svg>
+  <div><h1>BWSSB<span>.AI</span></h1><p>Indiranagar virtual water lab</p></div>
+ </div>
+ <div class="ctl">
+  <div class="clock"><span id="clk">Day 1 · 06:40</span><small id="clkSub">Morning peak</small></div>
+  <button class="btn" id="play">Pause</button>
+  <div class="seg" id="spd" aria-label="Simulation speed"></div>
+  <button class="tg on" id="tgMaster" role="switch" aria-checked="true"><span class="sw"></span>Water supply</button>
+  <button class="tg" id="tgAuto" role="switch" aria-checked="false"><span class="sw"></span>Autopilot</button>
+ </div>
+ <div class="core" id="core"><span class="dot"></span><span id="coreTxt">Online</span></div>
+</header>
+<main>
+ <section id="mapw" aria-label="Network map">
+  <svg id="map" data-z="0" role="img" aria-label="Simulated water network of Indiranagar"><g id="vp"></g></svg>
+  <div class="frame"></div>
+  <div class="voice" id="voice"></div>
+  <div class="note">Simulated network. Not actual BWSSB infrastructure.</div>
+  <div class="zc"><div><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div><div><button id="zfit" aria-label="Reset map" title="Reset map">⟲</button></div></div>
+ </section>
+ <aside id="side">
+  <div id="insp"></div>
+  <nav class="tabs" id="tabs">
+   <button class="tab on" data-t="ov">Overview</button><button class="tab" data-t="inj">Faults</button><button class="tab" data-t="inc">Incidents<span class="n" id="incN" hidden>0</span></button><button class="tab" data-t="sen">Sensors</button><button class="tab" data-t="notes">Notes</button>
+  </nav>
+  <div class="pane on" id="p-ov">
+   <div class="kpis" id="kpis"></div>
+   <div class="hud"><h3>Map view</h3><div class="seg" id="layer"><button data-l="flow" class="on">Flow</button><button data-l="pressure">Pressure</button><button data-l="quality">Quality</button></div><div class="legend" id="legend"></div></div>
+   <div class="hud"><div class="ai"><svg class="ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" fill="none" stroke="#e1f2f8" stroke-width="3"/><g class="spin" style="transform-origin:22px 22px"><path d="M22 3a19 19 0 0 1 19 19" fill="none" stroke="#00a3d4" stroke-width="3" stroke-linecap="round"/></g><circle cx="22" cy="22" r="6" fill="#00a3d4" opacity=".85"/></svg><div><h3 style="margin:0 0 2px">AI core</h3><p id="aiTxt">Digital twin synchronised.</p></div></div><div id="aiCands"></div></div>
+   <div class="hud"><h3>DMA inlet flow <small>L/s · measured, twin, billed use</small></h3><canvas class="cv" id="cvQ"></canvas></div>
+   <div class="hud"><h3>Network pressure <small>bar · inlet and lowest sensor</small></h3><canvas class="cv" id="cvP"></canvas></div>
+   <div class="hud"><h3>Unaccounted-for water <small>% of inlet · target 16%</small></h3><canvas class="cv" id="cvU"></canvas></div>
+   <div class="hud"><h3>Bulk supply <small>click a stage to trip or restart</small></h3><div class="chain" id="chain"></div></div>
+   <div class="hud"><h3>Active alarms</h3><div class="alarms" id="alarms"></div></div>
+  </div>
+  <div class="pane" id="p-inj">
+   <div class="hud"><p id="tgtTxt" style="margin:0;font-size:13px"></p></div>
+   <div class="hud"><h3>Pipe</h3>
+    <div class="grid2"><button class="btn" data-inj="leak">Leak</button><button class="btn" data-inj="burst">Burst</button><button class="btn" data-inj="block">Blockage</button><button class="btn" data-inj="valveC">Stuck valve</button><button class="btn" data-inj="contam">Contamination</button><button class="btn" data-inj="random">Random</button></div>
+    <div class="rng"><label for="leakSz">Leak size</label><output id="leakSzO">3.0 L/s</output><input type="range" id="leakSz" min="0.5" max="25" step="0.5" value="3"></div></div>
+   <div class="hud"><h3>Sensor</h3><div class="grid2"><button class="btn" data-inj="drift">Drift</button><button class="btn" data-inj="offline">Dropout</button><button class="btn" data-inj="stuck">Frozen</button><button class="btn" data-inj="volt">5 V fault</button></div></div>
+   <div class="hud"><h3>Supply</h3><div class="grid2"><button class="btn" data-inj="trip_ps2">Pump trip</button><button class="btn" data-inj="chlor">Chlorine failure</button></div></div>
+   <div class="hud"><h3>Scenarios</h3><div class="grid2" id="scen"></div></div>
+   <div class="hud"><details><summary style="cursor:pointer;font:600 15px 'Chakra Petch',sans-serif;min-height:28px">Settings</summary>
+    <div class="rng"><label for="hset">Inlet pressure</label><output id="hsetO">2.6 bar</output><input type="range" id="hset" min="0.8" max="4.5" step="0.1" value="2.6"></div>
+    <div class="rng"><label for="dmul">Demand</label><output id="dmulO">1.00×</output><input type="range" id="dmul" min="0.4" max="1.8" step="0.05" value="1"></div>
+    <div class="rng"><label for="bgp">Background leakage</label><output id="bgpO">18%</output><input type="range" id="bgp" min="0" max="40" step="1" value="18"></div>
+    <div class="row"><button class="tg" id="tgSched" role="switch" aria-checked="false"><span class="sw"></span>Supply schedule</button><button class="tg on" id="tgReveal" role="switch" aria-checked="true"><span class="sw"></span>Show faults</button></div>
+    <div class="row"><button class="btn sm" data-inj="openall">Open all valves</button><button class="btn sm" data-inj="clear">Clear faults</button><button class="btn sm bad" data-inj="reset">Reset</button></div></details></div>
+  </div>
+  <div class="pane" id="p-inc"><div id="incList"></div><div class="hud"><h3>Event log</h3><div class="log" id="log"></div></div></div>
+  <div class="pane" id="p-sen"><div class="hud"><h3>Live sensor feed <small id="senCnt"></small></h3><div class="scroll"><table><thead><tr><th>Sensor</th><th>Reading</th><th>Twin</th><th>Status</th></tr></thead><tbody id="senT"></tbody></table></div></div></div>
+  <div class="pane" id="p-notes"><div class="hud notes" id="notes"></div></div>
+ </aside>
+</main>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const fx=(v,d=1)=>v==null||!isFinite(v)?'–':(+v).toFixed(d);
+const pad=(n,l)=>String(n).padStart(l,'0');
+
+/* ===== Map geometry: generator from the supplied Indiranagar map, unchanged ===== */
+const rng32=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const rnd=rng32(11),len=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
+const D=p=>'M'+p.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join('L');
+function cat(P,step=6){const o=[];for(let i=0;i<P.length-1;i++){const p0=P[Math.max(0,i-1)],p1=P[i],p2=P[i+1],p3=P[Math.min(P.length-1,i+2)],n=Math.max(1,Math.ceil(len(p1,p2)/step));
+ for(let s=0;s<n;s++){const t=s/n,t2=t*t,t3=t2*t;o.push([0,1].map(k=>.5*(2*p1[k]+(-p0[k]+p2[k])*t+(2*p0[k]-5*p1[k]+4*p2[k]-p3[k])*t2+(-p0[k]+3*p1[k]-3*p2[k]+p3[k])*t3)))}}o.push(P[P.length-1]);return o}
+const xAt=(P,y)=>{for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1];if(y>=a[1]&&y<=b[1])return a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1])}return P[P.length-1][0]};
+const CM=[[263,80.4],[272,105],[281,128],[287,155],[291,178],[299,203],[307,226],[320,248],[331,268],[338,282],[344.5,296]];
+const F1=[[352,36.3],[349,70],[347,100],[344,140],[343,170],[341,205],[341,230],[344,270],[346,300],[352,319.5]];
+const F8=[[408,11.6],[410,60],[412,100],[415,140],[417,170],[421,205],[424,230],[423,260],[422,285],[420,315]];
+const mk=(id,name,tier,pts,pipe)=>({id,name,tier,pts,pipe:pipe||pts});
+const OM=cat([[-40,160],[0,156],[130,150],[192,122],[240,92],[330,46],[398,16],[470,-12],[540,-30]]),OA=cat([[100,338],[160,332],[240,326],[330,321],[420,315],[520,309],[600,303],[700,296]]);
+const ROADS=[mk('omr','Old Madras Road',1,OM,OM.filter(p=>p[0]>=216&&p[0]<=432)),mk('f1','100 Feet Road',1,cat(F1)),mk('f8','80 Feet Road',1,cat(F8)),mk('cmh','CMH Road',1,cat(CM)),mk('oar','HAL Old Airport Road',1,OA,OA.filter(p=>p[0]>=262&&p[0]<=440))];
+const NM={2:'12th Main Road',6:'9th Main Road',9:'7th Main Road',12:'4th Main Road'};
+[92,105,119,133,150,166,181,196,212,228,243,258,273,287].forEach((y,i)=>{const a=xAt(CM,y)-5,m=xAt(F1,y),b=xAt(F8,y)+(rnd()<.72?4:-(rnd()*30+8));if(m-a<12)return;const j=()=>y+(rnd()-.5)*3.5;
+ const P=[[a,j()],[(a+m)/2,j()],[m,j()],[(m+b)/2,j()],[b,j()]];ROADS.push(mk('s'+i,NM[i],NM[i]?2:3,P))});
+[[0,.38,100,245],[0,.72,128,262],[0,.2,150,240],[1,.28,86,215],[1,.5,115,296],[1,.74,92,262],[1,.9,150,288]].forEach(([w,f,a,b],i)=>{const P=[];
+ for(let t=0;t<5;t++){const y=a+(b-a)*t/4,L=xAt(w?F1:CM,y),R=xAt(w?F8:F1,y);P.push([L+(R-L)*f+(rnd()-.5)*2.5,y])}ROADS.push(mk('l'+i,i==3?'Cross Road':null,3,P))});
+const OUTER=[{n:'Kensington Road',p:[[100,0],[116,30],[150,75],[190,122]]},{n:'Lower Agaram Road',p:[[0,228],[70,262],[120,292],[160,338]]},{n:'Suranjan Das Road',p:[[565,215],[585,270],[600,338]]},{n:'1st Main Road',p:[[295,236],[305,262],[322,292],[334,321]]},
+{p:[[352,319.5],[356,338],[360,400]]},{p:[[420,315],[419,350],[418,420]]},{p:[[436,121],[520,126],[650,118]]},{p:[[440,206],[540,214],[650,206]]},{p:[[436,83],[520,80],[600,50],[650,40]]},{p:[[434,283],[520,285],[650,280]]},{p:[[500,10],[510,150],[530,290]]},{p:[[190,122],[200,200],[215,260],[240,326]]},{p:[[0,100],[100,112],[192,122]]},{p:[[130,150],[120,240],[100,300]]},{p:[[600,50],[610,160],[640,230]]}].map(o=>({...o,p:cat(o.p,8)}));
+const GRIDS=[[120,95,225,200,-.35,13,16,1],[0,165,215,300,.5,15,13,2],[230,322,470,440,.12,12,14,3],[225,250,300,330,.6,11,12,4],[440,300,640,430,-.2,16,18,5],[438,125,590,290,.08,12,15,6],[440,-60,700,122,-.15,16,20,7],[150,-80,300,40,.3,15,17,9]].map(([x0,y0,x1,y1,g,s1,s2,sd])=>{
+ const r=rng32(sd),cx=(x0+x1)/2,cy=(y0+y1)/2,c=Math.cos(g),s=Math.sin(g),R=Math.hypot(x1-x0,y1-y0)/2,T=(u,v)=>[cx+u*c-v*s,cy+u*s+v*c],o=[],K=[-R,-R/2,0,R/2,R];
+ for(let v=-R;v<R;v+=s1*(.7+r()*.6))o.push(K.map(u=>T(u,v+(r()-.5)*3)));for(let u=-R;u<R;u+=s2*(.7+r()*.6))o.push(K.map(v=>T(u+(r()-.5)*3,v)));
+ return{x0,y0,w:x1-x0,hh:y1-y0,d:o.map(D).join('')}});
+const BND='M216,102L262,80L330,48L398,22L428,20L432,100L433,160L441,215L430,282L420,306L368,318L345,305L320,262L300,236L274,192L262,160L238,128Z';
+function build(){
+ const rs=ROADS.map(r=>({...r,pipe:r.pipe.slice()}));
+ rs.forEach(r=>{[0,1].forEach(end=>{const p=end?r.pipe[r.pipe.length-1]:r.pipe[0];let best=null;
+  rs.forEach(o=>{if(o===r)return;for(let i=0;i<o.pipe.length-1;i++){const a=o.pipe[i],b=o.pipe[i+1],dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1))),q=[a[0]+t*dx,a[1]+t*dy],d=len(p,q);if(!best||d<best.d)best={d,q}}});
+  if(best&&best.d<6&&best.d>.05){end?r.pipe.push(best.q):r.pipe.unshift(best.q)}})});
+ rs.forEach(r=>{const c=[0];for(let i=1;i<r.pipe.length;i++)c.push(c[i-1]+len(r.pipe[i-1],r.pipe[i]));r.cum=c;r.L=c[c.length-1];r.ent=[]});
+ const at=(r,d)=>{const c=r.cum,p=r.pipe;let i=1;while(i<c.length-1&&c[i]<d)i++;const t=(d-c[i-1])/((c[i]-c[i-1])||1);return[p[i-1][0]+(p[i][0]-p[i-1][0])*t,p[i-1][1]+(p[i][1]-p[i-1][1])*t]};
+ const sub=(r,d1,d2)=>{const o=[at(r,d1)];r.cum.forEach((c,i)=>{if(c>d1+.01&&c<d2-.01)o.push(r.pipe[i])});o.push(at(r,d2));return o};
+ const nodes=[],node=p=>{let n=nodes.find(n=>Math.hypot(n.x-p[0],n.y-p[1])<3);if(!n){n={i:nodes.length,x:p[0],y:p[1],adj:[]};nodes.push(n)}return n};
+ rs.forEach(r=>{r.ent.push({d:0,n:node(at(r,0))},{d:r.L,n:node(at(r,r.L))})});
+ const X=(a,b,c,d)=>{const r=[b[0]-a[0],b[1]-a[1]],s=[d[0]-c[0],d[1]-c[1]],den=r[0]*s[1]-r[1]*s[0];if(Math.abs(den)<1e-9)return null;const q=[c[0]-a[0],c[1]-a[1]],t=(q[0]*s[1]-q[1]*s[0])/den,u=(q[0]*r[1]-q[1]*r[0])/den,e=.03;
+  return t<-e||t>1+e||u<-e||u>1+e?null:{t:Math.min(1,Math.max(0,t)),u:Math.min(1,Math.max(0,u)),p:[a[0]+t*r[0],a[1]+t*r[1]]}};
+ for(let i=0;i<rs.length;i++)for(let j=i+1;j<rs.length;j++){const A=rs[i],B=rs[j];for(let a=0;a<A.pipe.length-1;a++)for(let c=0;c<B.pipe.length-1;c++){const x=X(A.pipe[a],A.pipe[a+1],B.pipe[c],B.pipe[c+1]);if(!x)continue;const n=node(x.p);
+  A.ent.push({d:A.cum[a]+x.t*len(A.pipe[a],A.pipe[a+1]),n});B.ent.push({d:B.cum[c]+x.u*len(B.pipe[c],B.pipe[c+1]),n})}}
+ rs.forEach(r=>{r.ent.sort((a,b)=>a.d-b.d);const e=[];r.ent.forEach(x=>{const l=e[e.length-1];if(!l||(l.n!==x.n&&x.d-l.d>.5))e.push(x)});
+  for(let k=0;k<e.length-1;k++){const ed={a:e[k].n,b:e[k+1].n,pts:sub(r,e[k].d,e[k+1].d),len:e[k+1].d-e[k].d};ed.a.adj.push(ed);ed.b.adj.push(ed)}});
+ const src=nodes.reduce((m,n)=>len([n.x,n.y],[430,3])<len([m.x,m.y],[430,3])?n:m),vis=new Set([src]),fr=[],tree=[],push=n=>n.adj.forEach(e=>fr.push({e,from:n})),goal=Math.floor(nodes.length*.78);
+ push(src);while(fr.length&&vis.size<goal){const f=fr.splice(rnd()<.65?fr.length-1:Math.floor(rnd()*fr.length),1)[0],to=f.e.a===f.from?f.e.b:f.e.a;if(vis.has(to))continue;vis.add(to);
+  tree.push({from:f.from,to,pts:f.e.a===f.from?f.e.pts:f.e.pts.slice().reverse(),len:f.e.len});push(to)}
+ const sz=new Map([...vis].map(n=>[n,1]));
+ for(let i=tree.length-1;i>=0;i--)sz.set(tree[i].from,sz.get(tree[i].from)+sz.get(tree[i].to));
+ return{tree,vis:[...vis],src,sz}}
+
+/* ===== Network model (assumptions A1 to A7 in Lab notes) ===== */
+const G=build(),MPU=9,NT=G.vis.length,nIdx=new Map(G.vis.map((n,i)=>[n,i]));
+const N=G.vis.map((n,i)=>({i,x:n.x,y:n.y,kids:[],pe:-1,hh:0,z:0,dr:0,dep:0,subHH:0}));
+const SRC=nIdx.get(G.src),r2=rng32(77);
+const TIER=[{D:.4,lab:'Trunk main'},{D:.25,lab:'Sub-main'},{D:.15,lab:'Distribution main'},{D:.1,lab:'Service branch'}];
+const E=G.tree.map((t,i)=>{const a=nIdx.get(t.from),b=nIdx.get(t.to),s=G.sz.get(t.to)/NT,k=s>.2?0:s>.06?1:s>.015?2:3,age=Math.round(8+r2()*44),C=Math.max(75,135-age*1.1),Dm=TIER[k].D,Lm=t.len*MPU;
+ const cum=[0];for(let j=1;j<t.pts.length;j++)cum.push(cum[j-1]+len(t.pts[j-1],t.pts[j]));
+ return{i,a,b,pts:t.pts,cum,L:t.len,Lm,k,D:Dm,C,age,mat:age>30?'Cast iron':'Ductile iron',K:10.67*Lm/(C**1.852*Dm**4.87),A:Math.PI*Dm*Dm/4,d:D(t.pts),
+  cmd:1,pos:1,cpos:1,stuck:null,leaks:[],block:1,contam:0,hh:0,zone:null,name:''}});
+E.forEach(e=>{N[e.a].kids.push(e.i);N[e.b].pe=e.i;N[e.b].dr=N[e.a].dr+e.Lm;N[e.b].dep=N[e.a].dep+1});
+N.forEach(n=>n.z=3*Math.sin(n.x/70)+2.2*Math.cos(n.y/52)+(n.y-150)/70);
+{const z0=N[SRC].z;N.forEach(n=>n.z-=z0)}
+const TOTAL_HH=6000,QHH=0.6/86.4,AVG=TOTAL_HH*QHH,sumL=E.reduce((s,e)=>s+e.Lm,0);
+E.forEach(e=>{e.hh=Math.max(1,Math.round(TOTAL_HH*e.Lm/sumL));N[e.b].hh+=e.hh});
+for(let j=E.length-1;j>=0;j--){const e=E[j];N[e.b].subHH+=N[e.b].hh;N[e.a].subHH+=N[e.b].subHH}
+N[SRC].subHH+=N[SRC].hh;
+const BGW=new Float64Array(NT);{let s=0;E.forEach(e=>{const w=e.Lm*(.5+e.age/40);BGW[e.b]+=w;s+=w});for(let n=0;n<NT;n++)BGW[n]/=s}
+const ptAt=(e,f)=>{const d=f*e.L,c=e.cum,p=e.pts;let i=1;while(i<c.length-1&&c[i]<d)i++;const t=(d-c[i-1])/((c[i]-c[i-1])||1);return[p[i-1][0]+(p[i][0]-p[i-1][0])*t,p[i-1][1]+(p[i][1]-p[i-1][1])*t]};
+const angAt=(e,f)=>{const a=ptAt(e,Math.max(0,f-.05)),b=ptAt(e,Math.min(1,f+.05));return Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI};
+const lca=(u,v)=>{while(u!==v){if(N[u].dep>=N[v].dep)u=E[N[u].pe].a;else v=E[N[v].pe].a}return u};
+const tdist=(u,v)=>N[u].dr+N[v].dr-2*N[lca(u,v)].dr;
+const nbrs=e=>E.filter(o=>o!==e&&(o.a===e.a||o.a===e.b||o.b===e.a||o.b===e.b));
+const eName=e=>'S-'+pad(e.i+1,3),vName=e=>'V-'+pad(e.i+1,3);
+{const named=[...ROADS.filter(r=>r.name).map(r=>({n:r.name,p:r.pts})),...OUTER.filter(o=>o.n).map(o=>({n:o.n,p:o.p}))];
+ E.forEach(e=>{const m=ptAt(e,.5);let best=null,bd=7;named.forEach(r=>r.p.forEach(q=>{const d=len(m,q);if(d<bd){bd=d;best=r.n}}));e.name=best||''})}
+const where=e=>eName(e)+(e.name?' on '+e.name:'');
+const distEdgePt=(e,p)=>Math.min(...e.pts.map(q=>len(q,p)));
+// service clusters: building blocks where water reaches people
+const CLU=[];E.forEach(e=>{const cnt=Math.floor(e.L/46);for(let m=1;m<=cnt;m++){const p=ptAt(e,m/(cnt+1));CLU.push({e:e.i,x:p[0],y:p[1]})}});
+// supply zones for the valveman schedule
+const ZONES=[];{const isAnc=(u,v)=>{while(v!==-1&&v!==SRC){if(v===u)return true;v=E[N[v].pe].a}return v===u};
+ E.slice().sort((x,y)=>N[y.b].subHH-N[x.b].subHH).forEach(e=>{if(ZONES.length>=3||N[e.b].subHH>TOTAL_HH*.5)return;if(ZONES.some(z=>isAnc(E[z].b,e.b)||isAnc(e.b,E[z].b)))return;ZONES.push(e.i)});
+ ZONES.forEach((z,j)=>E[z].zone=j)}
+const ZW=[[[5,9.5],[17,21]],[[6.5,11],[18,22]],[[4.5,8.5],[16.5,20.5]]];
+const zoneOpen=(z,h)=>ZW[z].some(([a,b])=>h>=a&&h<b);
+
+/* ===== Hydraulic solver: tree network, Hazen-Williams, pressure-dependent demand ===== */
+const PREQ=10,PREF=25,RFEED=280,ONES=new Float64Array(E.length).fill(1),ZERO=new Float64Array(NT);
+function solve(o){
+ const P=o.P0?Float64Array.from(o.P0):new Float64Array(NT).fill(20),H=new Float64Array(NT),q=new Float64Array(E.length),use=new Float64Array(NT),lkq=new Float64Array(NT),wet=new Uint8Array(NT),acc=new Float64Array(NT);let Qin=0;
+ wet[SRC]=o.on?1:0;for(const e of E)wet[e.b]=wet[e.a]&&o.open[e.i]>.02&&o.res[e.i]<1e5?1:0;
+ for(let it=0;it<o.it;it++){
+  for(let n=0;n<NT;n++){const p=wet[n]?Math.max(0,P[n]):0;use[n]=o.dem[n]*Math.min(1,Math.sqrt(p/PREQ));lkq[n]=o.bg[n]*p/PREF+o.lk[n]*Math.sqrt(p);acc[n]=use[n]+lkq[n]}
+  for(let j=E.length-1;j>=0;j--){const e=E[j];q[j]=wet[e.b]?acc[e.b]:0;acc[e.a]+=q[j]}
+  Qin=wet[SRC]?acc[SRC]:0;const Q3=Qin/1000;H[SRC]=o.H0-RFEED*Q3*Q3;
+  for(const e of E){if(!wet[e.b]){H[e.b]=N[e.b].z;continue}const Q=q[e.i]/1000;H[e.b]=H[e.a]-e.K*Math.pow(Q,1.852)*o.res[e.i]/(o.open[e.i]**2)}
+  const dm=it<2?.5:.7;for(let n=0;n<NT;n++){const pn=wet[n]?H[n]-N[n].z:0;P[n]=it?dm*P[n]+(1-dm)*pn:pn}
+ }
+ return{P,q,use,lkq,Qin,wet}}
+const KB=.06,CL_IN=.9;
+function quality(R,twin,clIn){
+ const age=new Float64Array(NT),cl=new Float64Array(NT),tb=new Float64Array(NT);cl[SRC]=clIn;tb[SRC]=.3;
+ for(const e of E){const a=e.a,b=e.b;if(!R.wet[b]||R.q[e.i]<1e-3){age[b]=72;cl[b]=0;tb[b]=tb[a];continue}
+  const v=R.q[e.i]/1000/e.A,dh=e.Lm/Math.max(v,1e-4)/3600;age[b]=Math.min(72,age[a]+dh);let c=cl[a]*Math.exp(-KB*dh),t=tb[a];
+  if(!twin){let ct=e.contam;if(e.leaks.length&&R.P[b]<2)ct=Math.max(ct,.4);if(ct>0){const add=ct*10/(R.q[e.i]+.25);t+=add;c=Math.max(0,c-add*.15)}}
+  cl[b]=c;tb[b]=t}
+ R.age=age;R.cl=cl;R.tb=tb}
+const diur=h=>(.35+1.5*Math.exp(-(((h-7)/1.5)**2))+.6*Math.exp(-(((h-12.5)/2)**2))+1.1*Math.exp(-(((h-19.5)/1.8)**2)))/.751;
+
+/* ===== Bulk Cauvery chain (from the overview PDF) ===== */
+const STG=[{id:'anicut',n:'Shiva Anicut',r:'Intake on the Cauvery'},{id:'netkal',n:'Netkal BR',r:'Balancing reservoir'},{id:'tkh',n:'TK Halli WTP',r:'Treatment'},{id:'ps1',n:'TK Halli PS',r:'Pumping stage 1'},{id:'ps2',n:'Harohalli PS',r:'Pumping stage 2'},{id:'ps3',n:'Tataguni PS',r:'Pumping stage 3'},{id:'glr',n:'City GLR',r:'Ground level reservoir'},{id:'dma',n:'Indiranagar inlet',r:'DMA inlet valve'}].map(s=>({...s,up:true}));
+const stg=id=>STG.find(s=>s.id===id);
+const GLRV=1800,QB=AVG*1.2;
+
+/* ===== Sensors (types and ranges from the sensor overview PDF) ===== */
+const SENS=[];
+const addS=(type,id,node,x)=>{const s={i:SENS.length,type,id,node,hist:[],thist:[],ewr:0,fault:null,flag:null,fc:0,bc:0,val:null,exp:null,raw:{},bias:0,...x};SENS.push(s);return s};
+function fps(c,k,avoid){const d=new Map();c.forEach(n=>d.set(n,Math.min(...avoid.map(a=>Math.hypot(N[n].x-N[a].x,N[n].y-N[a].y)))));const o=[];
+ for(let j=0;j<k&&d.size;j++){let b=-1,bd=-1;d.forEach((v,n)=>{if(v>bd){bd=v;b=n}});o.push(b);d.delete(b);d.forEach((v,n)=>d.set(n,Math.min(v,Math.hypot(N[n].x-N[b].x,N[n].y-N[b].y))))}return o}
+addS('FMI','FM-IN',SRC,{unit:'L/s',rng:[0,150],bias:.002,model:'Utility electromagnetic meter (assumed)'});
+addS('PT','PT-IN',SRC,{unit:'bar',rng:[0,12],model:'Pressure transducer 0-1.2 MPa'});
+const ptN=fps(N.filter(n=>n.i!==SRC&&n.kids.length>=2).map(n=>n.i),13,[SRC]);
+ptN.forEach((n,j)=>addS('PT','PT-'+pad(j+1,2),n,{unit:'bar',rng:[0,12],model:'Pressure transducer 0-1.2 MPa'}));
+const leaves=N.filter(n=>!n.kids.length&&n.i!==SRC).map(n=>n.i);
+const yfN=fps(leaves,8,[SRC]);
+yfN.forEach((n,j)=>addS('YF','YF-'+pad(j+1,2),n,{unit:'L/min',rng:[1,30],bh:Math.min(N[n].hh,6+Math.floor(r2()*18)),bias:(r2()-.5)*.08,model:'YF-S201 Hall-effect flow meter'}));
+// AQS stations about every 500 m along trunk and sub-mains
+const AQN=[SRC],PAIRS=[];{const last=new Int32Array(NT).fill(-1),since=new Float64Array(NT);last[SRC]=SRC;
+ for(const e of E){if(e.k>1)continue;since[e.b]=since[e.a]+e.Lm;last[e.b]=last[e.a];const end=!N[e.b].kids.some(k=>E[k].k<=1);
+  if(since[e.b]>=470||(end&&since[e.b]>=200)){AQN.push(e.b);PAIRS.push({A:last[e.a],B:e.b,L:tdist(last[e.a],e.b)});last[e.b]=e.b;since[e.b]=0}}}
+AQN.forEach((n,j)=>addS('AQS','AQ-'+pad(j+1,2),n,{unit:'bar',rng:[0,16],model:'AQS multi-sensor: hydrophone and pressure',db:0}));
+const wqN=fps(leaves.filter(n=>!yfN.includes(n)),3,[SRC]);
+addS('WQ','WQ-IN',SRC,{unit:'mg/L',rng:[0,5],model:'Chlorine and turbidity probe (assumed)'});
+wqN.forEach((n,j)=>addS('WQ','WQ-'+pad(j+1,2),n,{unit:'mg/L',rng:[0,5],model:'Chlorine and turbidity probe (assumed)'}));
+const FM=SENS[0],AQS_=SENS.filter(s=>s.type==='AQS'),sByNode=n=>AQS_.find(s=>s.node===n);
+function pathPts(u,v){const l=lca(u,v),up=[],dn=[];let x=u;while(x!==l){const e=E[N[x].pe];up.push(...e.pts.slice().reverse());x=e.a}x=v;const seg=[];while(x!==l){const e=E[N[x].pe];seg.unshift(e.pts);x=e.a}seg.forEach(p=>dn.push(...p));const pts=[...up,...dn];const c=[0];for(let i=1;i<pts.length;i++)c.push(c[i-1]+len(pts[i-1],pts[i]));return{pts,c}}
+PAIRS.forEach((p,j)=>{p.id='Section '+(j+1);p.path=pathPts(p.A,p.B);p.d=D(p.path.pts);p.alarm=false});
+const pathAt=(pp,dm)=>{const d=dm/MPU,c=pp.c,p=pp.pts;let i=1;while(i<c.length-1&&c[i]<d)i++;const t=clamp((d-c[i-1])/((c[i]-c[i-1])||1),0,1);return[p[i-1][0]+(p[i][0]-p[i-1][0])*t,p[i-1][1]+(p[i][1]-p[i-1][1])*t]};
+
+/* ===== Simulation state ===== */
+const S={t:6*3600+40*60,speed:60,run:true,master:true,auto:false,H0bar:2.6,dmul:1,bgPct:.18,sched:false,reveal:true,layer:'flow',glr:.74,qb:0,clIn:CL_IN,chlorFail:false,ufw:.1,leakSz:3,tgtE:null,tgtS:null};
+const NZ=new Float64Array(NT);let R=null,TW=null,TWIN=null;
+const HIST={qin:[],qtw:[],bill:[],pin:[],pmin:[],ufw:[],glr:[]},HMAX=300;
+const INC=[];let incN=0;const LOG=[];const AI={cnt:0,clear:0,res:null,txt:'Digital twin synchronised.',lvl:0};
+const leakEdges=()=>E.filter(e=>e.leaks.length);
+const hhmm=t=>{const d=Math.floor(t/86400)+1,s=t%86400;return{d,h:Math.floor(s/3600),m:Math.floor(s%3600/60),hh:s/3600}};
+const tstr=t=>{const x=hhmm(t);return pad(x.h,2)+':'+pad(x.m,2)};
+function log(msg,c=''){LOG.unshift({t:S.t,msg,c});if(LOG.length>250)LOG.pop();logDirty=true}
+let voiceT=0;function voice(msg,c){const v=$('#voice');v.innerHTML='<b>BWSSB.AI</b> '+esc(msg);v.classList.add('on');clearTimeout(voiceT);voiceT=setTimeout(()=>v.classList.remove('on'),5200);log(msg,c||'a')}
+let logDirty=true;
+
+function tick(dt){
+ S.t+=dt;const h=hhmm(S.t).hh;
+ const a=Math.min(1,dt/1800),sg=.03*Math.sqrt(2*a);for(let n=0;n<NT;n++)NZ[n]=clamp(NZ[n]*(1-a)+sg*gauss(),-.25,.25);
+ const r=dt/30;for(const e of E){const tg=e.cmd*(S.sched&&e.zone!=null?(zoneOpen(e.zone,h)?1:0):1);e.cpos+=clamp(tg-e.cpos,-r,r);e.pos=e.stuck==='closed'?0:e.stuck==='open'?Math.max(e.pos,1):e.cpos}
+ const bulkUp=STG.slice(0,6).every(s=>s.up),qout=R?R.Qin:AVG;
+ S.qb=bulkUp?(S.glr<.96?QB:Math.min(QB,qout)):0;S.glr=clamp(S.glr+(S.qb-qout)*dt/1000/GLRV,0,1);
+ stg('dma').up=S.master;
+ const H0=S.master&&S.glr>.002?S.H0bar*10.197*Math.min(1,S.glr/.06):0,on=H0>.5;
+ S.clIn=S.chlorFail?.04:CL_IN;
+ const dem=new Float64Array(NT),demT=new Float64Array(NT),bg=new Float64Array(NT),lk=new Float64Array(NT),open=new Float64Array(E.length),openT=new Float64Array(E.length),res=new Float64Array(E.length);
+ const dh=diur(h)*S.dmul;for(let n=0;n<NT;n++){demT[n]=N[n].hh*QHH*dh;dem[n]=demT[n]*(1+NZ[n]);bg[n]=BGW[n]*S.bgPct*AVG}
+ for(const e of E){open[e.i]=e.pos;openT[e.i]=e.cpos;res[e.i]=e.block;e.leaks.forEach(l=>lk[e.b]+=l.q/5)}
+ R=solve({H0,on,dem,open,res,lk,bg,it:8,P0:R&&R.P});
+ TWIN={H0,on,dem:demT,open:openT,res:ONES,lk:ZERO,bg};TW=solve({...TWIN,it:6,P0:TW&&TW.P});
+ quality(R,false,S.clIn);quality(TW,true,CL_IN);
+ acoustic(h);readSensors(dt);
+ let bill=0;for(let n=0;n<NT;n++)bill+=R.use[n];R.bill=bill;
+ const u=R.Qin>.5?(R.Qin-bill)/R.Qin:0;S.ufw+=(u-S.ufw)*Math.min(1,dt/900);
+ let sv=0,lo=0,dr=0;for(let n=0;n<NT;n++){const hh=N[n].hh;if(!hh)continue;const p=R.wet[n]?R.P[n]:0;if(p>=7)sv+=hh;else if(p>=.5)lo+=hh;else dr+=hh}R.sv=sv;R.lo=lo;R.dr=dr;
+ progressInc(dt);
+}
+
+/* ===== Acoustic model for AQS pairs (spacing and pairing from the sensor PDF) ===== */
+const CS=1100,ATT=.025;
+function acoustic(h){
+ const bgdb=16+(h>6&&h<22?6:1.5),src=[];
+ E.forEach(e=>e.leaks.forEach(l=>{const p=R.wet[e.b]?Math.max(0,R.P[e.b]):0;const ql=l.q/5*Math.sqrt(p);if(ql>.05)src.push({e,f:l.f,L:30+10*Math.log10(1+ql*Math.sqrt(p)*4)})}));
+ const dist=(n,s)=>Math.min(tdist(n,s.e.a)+s.f*s.e.Lm,tdist(n,s.e.b)+(1-s.f)*s.e.Lm);
+ AQS_.forEach(s=>{let sum=10**(bgdb/10);s.src=[];src.forEach(x=>{const d=dist(s.node,x);const l=x.L-ATT*d;s.src.push({x,d,l});sum+=10**(l/10)});s.bg=bgdb;s.dbT=10*Math.log10(sum)});
+ PAIRS.forEach(p=>{const A=sByNode(p.A),B=sByNode(p.B);p.alarm=false;p.est=null;if(!A||!B||A.flag||B.flag||A.val==null||B.val==null)return;
+  let best=null;A.src.forEach((sa,j)=>{const sb=B.src[j];if(sa.l>bgdb+2&&sb.l>bgdb+2&&(!best||sa.l+sb.l>best.s))best={s:sa.l+sb.l,dA:sa.d,dB:sb.d}});
+  if(best){const dt=(best.dA-best.dB)/CS+gauss()*.004;const dA=clamp((p.L+CS*dt)/2,0,p.L);p.alarm=true;p.dt=dt;p.dA=dA;p.est=pathAt(p.path,dA)}});
+}
+
+function readSensors(dt){
+ for(const s of SENS){let v=null,e=null,v2=null,e2=null,raw={};const n=s.node,f=s.fault;
+  switch(s.type){
+   case'FMI':{e=TW.Qin;v=Math.min(150,R.Qin*(1+s.bias)+gauss()*.15);break}
+   case'PT':{const pb=Math.max(0,R.P[n])/10.197;e=Math.max(0,TW.P[n])/10.197;const vo=Math.min(4.5,.5+4*(pb/10)/1.2)+gauss()*.0025;const k=f&&f.k==='volt'?1:.66;const va=vo*k;const adc=clamp(Math.round(va/3.3*4095),0,4095);const vr=adc/4095*3.3/.66;v=Math.max(0,(vr-.5)/4*12);raw={vo,va,adc};break}
+   case'YF':{const q=R.wet[n]?R.use[n]*(s.bh/N[n].hh)*60:0,qt=TW.wet[n]?TW.use[n]*(s.bh/N[n].hh)*60:0;e=qt<1?0:Math.min(qt,30);let hz=q<1?0:7.5*Math.min(q*(1+s.bias),34);if(f&&f.k==='volt')hz=Math.random()<.4?0:hz*(.4+Math.random()*1.2);const cnt=Math.max(0,Math.round(hz+gauss()*.6));v=cnt/7.5;raw={hz,cnt,q,pin:f&&f.k==='volt'?5:3.3};break}
+   case'AQS':{const pb=Math.max(0,R.P[n])/10.197;e=Math.max(0,TW.P[n])/10.197;v=pb+gauss()*.004;v2=s.dbT+gauss()*.6;e2=s.bg;break}
+   case'WQ':{const w=R.wet[n];e=TW.wet[n]?TW.cl[n]:0;e2=TW.wet[n]?TW.tb[n]:0;v=w?Math.max(0,R.cl[n]+gauss()*.01):0;v2=w?Math.max(0,R.tb[n]+gauss()*.03):0;break}
+  }
+  if(f){if(f.k==='drift'){f.b+=f.rate*dt/3600;v+=f.b}
+   else if(f.k==='stuck'){if(f.v==null)f.v=v;v=f.v}
+   else if(f.k==='offline')v=null;
+   else if(f.k==='noise')v+=gauss()*({PT:.18,AQS:.1,YF:3,FMI:4,WQ:.12}[s.type]);}
+  if(v!=null&&s.type!=='WQ'&&s.type!=='FMI'&&s.type!=='YF')v=Math.max(0,v);
+  s.val=v;s.exp=e;s.v2=v2;s.e2=e2;s.raw=raw}
+}
+function pushHist(){
+ const pH=(k,v)=>{HIST[k].push(v);if(HIST[k].length>HMAX)HIST[k].shift()};
+ const pts=SENS.filter(s=>(s.type==='PT')&&s.val!=null);
+ pH('qin',FM.val);pH('qtw',TW.Qin);pH('bill',R.bill);pH('pin',SENS[1].val);pH('pmin',pts.length?Math.min(...pts.map(s=>s.val)):null);pH('ufw',S.ufw*100);pH('glr',S.glr*100);
+ SENS.forEach(s=>{s.hist.push(s.val);s.thist.push(s.exp);if(s.hist.length>HMAX){s.hist.shift();s.thist.shift()}});
+}
+
+/* ===== AI core: sensor health, residuals, hypothesis matching ===== */
+const sd=a=>{const b=a.filter(x=>x!=null);if(b.length<2)return 0;const m=b.reduce((s,x)=>s+x,0)/b.length;return Math.sqrt(b.reduce((s,x)=>s+(x-m)**2,0)/b.length)};
+const NLIM={FMI:1.6,PT:.07,AQS:.04,YF:2,WQ:.06};
+const mad=r=>{const d=[];for(let i=1;i<r.length;i++)d.push(Math.abs(r[i]-r[i-1]));d.sort((a,b)=>a-b);return d[Math.floor(d.length/2)]||0};
+const HYD=['leak','burst','block','valve'];
+function aiStep(){
+ if(!R)return;
+ for(const s of SENS){const r=s.val==null||s.exp==null?null:s.val-s.exp;if(r!=null)s.ewr=.6*s.ewr+.4*r;
+  if(s.flag)continue;let fl=null;const h=s.hist.slice(-8),th=s.thist.slice(-8);
+  if(s.val==null)fl='offline';
+  else if(h.length>=8&&h[0]!==0&&h.every(x=>x===h[0])&&sd(th)>(s.type==='YF'?.5:1e-3))fl='stuck';
+  else if(s.type==='PT'&&s.raw.adc>=3700)fl='range';
+  else if(s.type!=='WQ'&&h.length>=8&&!h.includes(null)&&!th.includes(null)&&mad(h.map((x,i)=>x-th[i]))>NLIM[s.type])fl='noisy';
+  s.cf=fl}
+ {const c=SENS.filter(s=>!s.flag&&s.cf);const net=c.filter(s=>s.cf==='noisy').length>=2;c.forEach(s=>{if(net&&s.cf==='noisy')s.cf=null});SENS.forEach(s=>{if(s.flag)return;s.fc=s.cf?s.fc+1:0;if(s.fc>=3)flagSensor(s,s.cf)})}
+ const okF=!FM.flag&&FM.val!=null,rQ=okF?FM.ewr:0,thrQ=Math.max(.9,.012*(FM.exp||0));
+ const ps=SENS.filter(s=>(s.type==='PT'||s.type==='AQS')&&!s.flag&&s.val!=null&&TW.wet[s.node]&&TW.P[s.node]>3);
+ const minP=Math.min(0,...ps.map(s=>s.ewr)),ac=PAIRS.filter(p=>p.alarm);
+ const hydro=rQ>thrQ||minP<-.07||ac.length>0;
+ // isolated pressure deviations point to a sensor, not the network
+ ps.forEach(s=>{if(Math.abs(s.ewr)<.12||rQ>thrQ||ac.length){s.bc=0;return}const nb=ps.filter(o=>o!==s).map(o=>({o,d:tdist(s.node,o.node)})).sort((x,y)=>x.d-y.d).slice(0,2);
+  if(nb.every(x=>Math.abs(x.o.ewr)<.35*Math.abs(s.ewr)))s.bc++;else s.bc=0;if(s.bc>=4)flagSensor(s,'bias')});
+ SENS.filter(s=>s.type==='YF'&&!s.flag&&s.val!=null).forEach(s=>{if(!hydro&&Math.abs(s.ewr)>Math.max(1.5,.25*(s.exp||0)))s.bc++;else s.bc=0;if(s.bc>=5)flagSensor(s,'bias')});
+ // quality
+ SENS.filter(s=>s.type==='WQ'&&!s.flag&&s.val!=null).forEach(s=>{const bad=(s.val<.2&&s.val<s.exp-.15)||(s.v2>1&&s.v2>s.e2+.6);s.qc=bad?(s.qc||0)+1:0;s.qbad=bad;
+  if(s.qc>=3&&!INC.some(i=>i.open&&i.kind==='quality'))newInc('quality',{sensor:s.i,title:'Water quality alarm at '+s.id,desc:s.v2>1?'Turbidity '+fx(s.v2,1)+' NTU above 1 NTU limit':'Free chlorine '+fx(s.val,2)+' mg/L below 0.2 mg/L'})});
+ // hydraulic anomaly
+ AI.cnt=hydro?AI.cnt+1:0;AI.clear=hydro?0:AI.clear+1;
+ let hi=INC.find(i=>i.open&&HYD.includes(i.kind));
+ if(AI.cnt>=4&&(!hi||(hi.step<=1&&!hi.run))){const res=localize(rQ,thrQ,ps,ac,hi?hi.excl:new Set(),minP);AI.res=res;
+  if(res.top){if(!hi){hi=newInc(res.kind,{edge:res.top.e,cands:res.list,rQ,why:{rQ,thrQ,minP,ac:ac.length},title:titleOf(res.kind)});}
+   else{hi.cands=res.list;hi.edge=res.top.e;hi.rQ=rQ;if(hi.kind!==res.kind&&hi.step<=1){hi.kind=res.kind;hi.title=titleOf(res.kind);hi.steps=STEPS[res.kind]()}}}}
+ if(hi&&hi.step<=1&&!hi.run&&AI.clear>=8){closeInc(hi,'Anomaly no longer present. Incident closed by AI.');AI.res=null}
+ if(!hi&&!hydro)AI.res=null;
+ // status text
+ const fl=SENS.filter(s=>s.flag).length,open=INC.filter(i=>i.open);
+ if(hi){const c=hi.cands&&hi.cands[0];AI.lvl=2;AI.txt=`${hi.title}: inlet flow residual ${fx(rQ,1)} L/s, lowest pressure residual ${fx(minP,2)} bar${ac.length?', acoustic correlation active on '+ac.map(p=>p.id).join(', '):''}. Most likely location ${where(E[hi.edge])}${c?' ('+Math.round(c.p*100)+'%)':''}.`}
+ else if(open.length){AI.lvl=1;AI.txt=`${open.length} open incident${open.length>1?'s':''}. Network hydraulics match the twin within limits.`}
+ else{AI.lvl=0;AI.txt=`Network nominal. ${SENS.length-fl} of ${SENS.length} sensors healthy. Inlet residual ${fx(rQ,2)} L/s.`}
+}
+const titleOf=k=>({leak:'Leak',burst:'Burst main',block:'Partial blockage',valve:'Valve stuck closed or full blockage'}[k]);
+function localize(rQ,thrQ,ps,ac,excl,minP){
+ const sq=Math.max(.6,.02*(FM.exp||0)),sp=.03,okF=!FM.flag&&FM.val!=null,obs=ps.map(s=>s.ewr),H=[];
+ const lk=new Float64Array(NT),res=new Float64Array(E.length).fill(1);
+ const leakM=rQ>thrQ*.6||ac.length>0,blockM=rQ<thrQ*1.5&&minP<-.07,mag=Math.max(rQ,.8);
+ const score=(e,kind,m,sol)=>{let err=0;ps.forEach((s,j)=>{const pr=(Math.max(0,sol.P[s.node])-Math.max(0,TW.P[s.node]))/10.197;err+=((pr-obs[j])/sp)**2});if(okF)err+=((sol.Qin-TW.Qin-rQ)/sq)**2;
+  let pri=Math.log(e.Lm*(.4+e.age/35));if(kind==='leak'&&ac.length){const d=Math.min(...ac.map(a=>distEdgePt(e,a.est)))*MPU;pri+=Math.log(1+60*Math.exp(-((d/70)**2)))}
+  H.push({e:e.i,kind,m,sc:pri-.5*err})};
+ for(const e of E){if(!TW.wet[e.b]||excl.has(e.i))continue;
+  if(leakM){lk[e.b]=mag/Math.sqrt(Math.max(1,TW.P[e.b]));score(e,'leak',mag,solve({...TWIN,lk,it:4,P0:TW.P}));lk[e.b]=0}
+  if(blockM){for(const m of[40,400,1e6]){res[e.i]=m;score(e,m>=1e6?'valve':'block',m,solve({...TWIN,res,it:4,P0:TW.P}));res[e.i]=1}}}
+ if(!H.length)return{list:[],top:null};
+ const mx=Math.max(...H.map(x=>x.sc));let sum=0;H.forEach(x=>{x.p=Math.exp(x.sc-mx);sum+=x.p});H.forEach(x=>x.p/=sum);H.sort((a,b)=>b.p-a.p);
+ const seen=new Set(),list=[];for(const x of H){if(seen.has(x.e))continue;seen.add(x.e);list.push(x);if(list.length>=20)break}
+ const t=list[0];const kind=t.kind==='leak'?(rQ>=8?'burst':'leak'):t.kind;return{list,top:t,kind}}
+function flagSensor(s,fl){if(s.flag)return;s.flag=fl;const why={offline:'no data received (ESP32 Wi-Fi link or power)',stuck:'reading frozen while the twin changes',range:'ADC near full scale, above the 4.5 V transducer ceiling',noisy:'noise far above its normal band',bias:'reading departs from the twin while neighbouring sensors agree with it'}[fl];
+ let extra='';if(fl==='bias'&&s.type==='PT'&&s.exp>.3){const r=s.val/s.exp;if(r>1.35&&r<1.65)extra=' Ratio near 1.5 suggests the 0.66 divider or level shifter is bypassed.'}
+ voice(`${s.id} flagged as faulty: ${why}.${extra} Excluded from leak analysis.`,'w');
+ if(!INC.some(i=>i.open&&i.kind==='sensor'&&i.sensor===s.i))newInc('sensor',{sensor:s.i,title:'Sensor fault '+s.id,desc:why+'.'+extra})}
+
+/* ===== Incidents: the PDF repair chain (report, inspect, isolate, repair, restore) ===== */
+const STEPS={
+ leak:()=>[{n:'Report',w:'AI alarm logged with the 1916 call centre'},{n:'Inspect',w:'Junior Engineer',d:1800,a:'inspect'},{n:'Isolate',w:'Valveman',d:900,a:'isolate'},{n:'Repair',w:'Fitter and labourer gang',d:7200,a:'repair'},{n:'Restore and confirm',w:'Valveman, call centre callback',d:1200,a:'restore'}],
+ burst:()=>[{n:'Report',w:'AI alarm logged with the 1916 call centre'},{n:'Inspect',w:'Junior Engineer',d:1500,a:'inspect'},{n:'Isolate',w:'Valveman',d:900,a:'isolate'},{n:'Repair',w:'Contractor, sanctioned by Executive Engineer',d:18000,a:'repair'},{n:'Restore and confirm',w:'Valveman, phased restore',d:1800,a:'restore'}],
+ block:()=>[{n:'Report',w:'AI alarm logged with the 1916 call centre'},{n:'Inspect',w:'Junior Engineer',d:1800,a:'inspect'},{n:'Isolate',w:'Valveman',d:900,a:'isolate'},{n:'Repair',w:'Fitter gang clears obstruction',d:10800,a:'repair'},{n:'Restore and confirm',w:'Valveman, call centre callback',d:1200,a:'restore'}],
+ valve:()=>[{n:'Report',w:'AI alarm logged with the 1916 call centre'},{n:'Inspect',w:'Junior Engineer',d:1800,a:'inspect'},{n:'Isolate',w:'Valveman',d:900,a:'isolate'},{n:'Repair',w:'Valveman and fitter free or replace valve',d:3600,a:'repair'},{n:'Restore and confirm',w:'Valveman, call centre callback',d:1200,a:'restore'}],
+ sensor:()=>[{n:'Detect',w:'AI sensor health check'},{n:'Field check',w:'Junior Engineer',d:1200,a:'scheck'},{n:'Fix',w:'Sensor technician',d:2400,a:'sfix'},{n:'Confirm',w:'AI core',d:300,a:'done'}],
+ pump:()=>[{n:'SCADA trip alarm',w:'Cauvery wing control room'},{n:'Restart stage',w:'Cauvery wing EE and AEE',d:2700,a:'prestart'},{n:'Confirm',w:'Control room',d:600,a:'done'}],
+ quality:()=>[{n:'Quality alarm',w:'AI core'},{n:'Sample and trace',w:'Quality Assurance wing',d:2400,a:'qtrace'},{n:'Isolate',w:'Valveman',d:900,a:'isolate'},{n:'Flush and chlorinate',w:'Maintenance gang',d:10800,a:'qfix'},{n:'Restore and confirm',w:'Valveman, QA sample',d:1200,a:'restore'}]};
+function newInc(kind,o){const inc={id:'INC-'+pad(++incN,3),kind,t0:S.t,step:1,prog:0,run:S.auto,open:true,excl:new Set(),closedV:[],fails:0,notes:[],...o};inc.steps=STEPS[kind]();INC.unshift(inc);
+ voice(`${inc.id} opened: ${inc.title}${inc.edge!=null?' near '+where(E[inc.edge]):''}. ${S.auto?'Autopilot is responding.':'Awaiting operator approval.'}`,'b');incDirty=true;return inc}
+function closeInc(inc,msg){inc.open=false;inc.tc=S.t;inc.notes.push(msg);voice(inc.id+': '+msg,'a');incDirty=true}
+const faultAt=(e,kind)=>kind==='quality'?(e.contam>0||e.leaks.length>0):kind==='block'||kind==='valve'?(e.block>1||e.stuck==='closed'):(e.leaks.length>0);
+function closeValve(inc,e){if(e.stuck==='open'){inc.notes.push(`${vName(e)} stuck open and will not close.`);voice(`${vName(e)} is stuck open. Valveman moves upstream.`,'w');const p=N[e.a].pe;if(p<0)return null;return closeValve(inc,E[p])}
+ e.cmd=0;inc.closedV.push(e.i);return e}
+const ACT={
+ inspect(inc){const e=E[inc.edge],set=[e,...nbrs(e)],hit=set.find(x=>faultAt(x,inc.kind))||(inc.kind==='leak'||inc.kind==='burst'?set.find(x=>x.block>1||x.stuck==='closed'):set.find(x=>x.leaks.length));
+  if(hit){inc.edge=hit.i;if(hit.leaks.length&&!HYD.slice(0,2).includes(inc.kind)){inc.kind=hit.leaks.some(l=>l.q>=8)?'burst':'leak';inc.title=titleOf(inc.kind);inc.steps=STEPS[inc.kind]();inc.step=1}
+   inc.notes.push(`Junior Engineer confirmed the fault on ${where(hit)}.`);voice(`${inc.id}: fault confirmed on ${where(hit)}.`,'a');return'next'}
+  inc.fails++;set.forEach(x=>inc.excl.add(x.i));inc.notes.push(`No fault found at ${where(e)}. Search moves on.`);
+  if(inc.fails>=3&&FM.fault&&!FM.flag){flagSensor(FM,'bias');closeInc(inc,'Three inspections found no leak. Inlet meter drift is the likely cause.');return'stop'}
+  const nx=(inc.cands||[]).find(c=>!inc.excl.has(c.e));if(!nx){closeInc(inc,'No fault found near the AI candidates. Returned to monitoring.');return'stop'}
+  inc.edge=nx.e;voice(`${inc.id}: nothing found at ${eName(e)}. Next candidate ${where(E[nx.e])}.`,'w');return'stay'},
+ isolate(inc){if(inc.edge==null){inc.notes.push('Source is upstream of the DMA. No valve isolation needed.');return'next'}
+  const e=closeValve(inc,E[inc.edge]);inc.qBefore=(FM.val||0)-(TW.Qin||0);
+  if(e){const hh=N[e.b].subHH;inc.notes.push(`${vName(e)} closed. ${hh.toLocaleString('en-IN')} households without supply during repair.`);voice(`${vName(e)} closed by valveman. ${hh.toLocaleString('en-IN')} households isolated.`,'a')}return'next'},
+ repair(inc){const e=E[inc.edge],had=e.leaks.length||e.block>1||e.stuck;e.leaks=[];e.block=1;e.stuck=null;e.contam=0;const now=(FM.val||0)-(TW.Qin||0);
+  if(inc.qBefore!=null)inc.notes.push(`Step test during isolation: inlet residual moved from ${fx(inc.qBefore,1)} to ${fx(now,1)} L/s.`);
+  inc.notes.push(had?`Repair completed on ${where(e)}.`:`Repair gang found no defect on ${where(e)}.`);faultsDirty=true;return'next'},
+ restore(inc){inc.closedV.forEach(i=>E[i].cmd=1);inc.notes.push('Valves reopened. Call centre called residents back.');closeInc(inc,'Resolved. Supply restored.');return'stop'},
+ scheck(inc){const s=SENS[inc.sensor];if(!s.fault){s.flag=null;s.fc=0;s.bc=0;s.ewr=0;closeInc(inc,'Field check found the sensor healthy. Flag cleared.');return'stop'}inc.notes.push(`Junior Engineer confirmed: ${FDESC[s.fault.k]}.`);return'next'},
+ sfix(inc){const s=SENS[inc.sensor],k=s.fault&&s.fault.k;s.fault=null;inc.notes.push(k==='volt'?'Level shifter refitted between sensor output and ESP32 input.':k==='offline'?'ESP32 power and Wi-Fi restored.':k==='drift'?'Sensor recalibrated against a reference gauge.':'Sensor replaced.');return'next'},
+ done(inc){if(inc.kind==='sensor'){const s=SENS[inc.sensor];s.flag=null;s.fc=0;s.bc=0;s.ewr=0;s.hist.length=0;s.thist.length=0}closeInc(inc,'Confirmed. Back in service.');return'stop'},
+ prestart(inc){stg(inc.stage).up=true;inc.notes.push(stg(inc.stage).n+' restarted.');return'next'},
+ qtrace(inc){if(S.chlorFail){inc.edge=null;inc.src='plant';inc.notes.push('Low chlorine traced to TK Halli dosing.');return'next'}
+  const s=SENS[inc.sensor];let x=s.node;const path=[];while(x!==SRC){path.push(N[x].pe);x=E[N[x].pe].a}
+  const pe=path.map(i=>E[i]),hit=pe.find(e=>e.contam>0)||pe.find(e=>e.leaks.length)||pe.find(e=>e.block>1||e.stuck==='closed');
+  if(hit){inc.edge=hit.i;inc.notes.push(`Source traced to ${where(hit)}${hit.contam>0?' (ingress point)':hit.leaks.length?' (low-pressure intrusion through a leak)':' (stagnant water behind a restriction)'}.`);return'next'}
+  closeInc(inc,'Repeat samples are within limits. Closed.');return'stop'},
+ qfix(inc){if(inc.src==='plant'){S.chlorFail=false;inc.notes.push('Chlorine dosing restored at TK Halli.');return'next'}const e=E[inc.edge];[e,N[e.a].pe>=0?E[N[e.a].pe]:e].forEach(x=>{x.contam=0;x.leaks=[];x.block=1;if(x.stuck==='closed')x.stuck=null});inc.notes.push('Main flushed, defect repaired, chlorine boosted.');faultsDirty=true;return'next'}};
+function progressInc(dt){for(const inc of INC){if(!inc.open)continue;
+ if(inc.kind==='pump'&&stg(inc.stage).up&&inc.step===1){inc.notes.push('Stage running again.');closeInc(inc,'Stage back in service.');continue}
+ if(S.auto)inc.run=true;if(!inc.run)continue;const st=inc.steps[inc.step];if(!st)continue;inc.prog+=dt;
+ if(inc.prog>=st.d){inc.prog=0;const r=ACT[st.a](inc);incDirty=true;if(r==='stop')continue;if(r==='next'){inc.step++;inc.run=S.auto;if(inc.step>=inc.steps.length)closeInc(inc,'Completed.')}else inc.run=S.auto}}}
+
+/* ===== Fault injection ===== */
+const FDESC={drift:'calibration drift',stuck:'frozen reading',offline:'Wi-Fi or power dropout',noise:'electrical noise',volt:'5 V signal reaching the 3.3 V ESP32 input'};
+let faultsDirty=true,incDirty=true;
+function pickEdge(filter){if(S.tgtE!=null)return E[S.tgtE];const c=E.filter(e=>R.wet[e.b]&&(filter?filter(e):true));let s=0;c.forEach(e=>s+=e.Lm*(.4+e.age/35));let r=Math.random()*s;for(const e of c){r-=e.Lm*(.4+e.age/35);if(r<=0)return e}return c[0]}
+function pickSensor(types){if(S.tgtS!=null&&types.includes(SENS[S.tgtS].type))return SENS[S.tgtS];const c=SENS.filter(s=>types.includes(s.type)&&!s.fault&&s.node!==SRC);return c[Math.floor(Math.random()*c.length)]}
+function inject(k){
+ const pf=(e,fn,msg)=>{fn(e);faultsDirty=true;log(`Injected ${msg} on ${where(e)}.`,'b')};
+ const lf=()=>.2+Math.random()*.6;
+ switch(k){
+  case'leakS':return pf(pickEdge(),e=>e.leaks.push({q:1,f:lf()}),'small leak (1 L/s)');
+  case'leak':return pf(pickEdge(),e=>e.leaks.push({q:S.leakSz,f:lf()}),`leak (${S.leakSz} L/s)`);
+  case'burst':return pf(pickEdge(),e=>e.leaks.push({q:15,f:lf()}),'burst (15 L/s)');
+  case'block':return pf(pickEdge(e=>e.k<=2),e=>e.block=80,'partial blockage');
+  case'valveC':return pf(pickEdge(e=>e.k>=1),e=>e.stuck='closed','valve stuck closed');
+  case'valveO':return pf(pickEdge(),e=>e.stuck='open','valve stuck open');
+  case'contam':return pf(pickEdge(e=>e.k>=1),e=>e.contam=1,'contamination ingress');
+  case'random':return inject(['leakS','leak','burst','block','valveC'][Math.floor(Math.random()*5)]);
+  case'drift':case'stuck':case'offline':case'noise':case'volt':{const s=pickSensor(k==='volt'?['PT','YF']:k==='drift'?['PT','YF']:['PT','YF','AQS','WQ']);if(!s)return;s.fault={k,b:0,rate:s.type==='YF'?2:.25,v:null};log(`Injected ${FDESC[k]} on ${s.id}.`,'b');return}
+  case'fmdrift':FM.fault={k:'drift',b:0,rate:2};log('Injected calibration drift on FM-IN.','b');return;
+  case'chlor':S.chlorFail=true;log('Injected chlorine dosing failure at TK Halli WTP.','b');return;
+  case'openall':E.forEach(e=>e.cmd=1);log('All valves commanded open.');return;
+  case'closeall':E.forEach(e=>e.cmd=0);log('All valves commanded closed.','w');return;
+  case'clear':clearFaults();log('All injected faults cleared.');return;
+  case'reset':resetLab();return;
+ }
+ if(k.startsWith('trip_'))tripStage(k.slice(5));
+}
+function tripStage(id){const s=stg(id);if(!s.up){s.up=true;log(s.n+' restarted by operator.');return}s.up=false;log(s.n+' tripped.','b');if(['anicut','netkal','tkh','ps1','ps2','ps3'].includes(id)&&!INC.some(i=>i.open&&i.kind==='pump'&&i.stage===id))newInc('pump',{stage:id,title:s.n+' trip',desc:'Bulk inflow to the city GLR has stopped. The GLR now drains at the DMA demand rate.'})}
+function clearFaults(){E.forEach(e=>{e.leaks=[];e.block=1;e.stuck=null;e.contam=0});SENS.forEach(s=>{s.fault=null});S.chlorFail=false;STG.forEach(s=>s.up=true);faultsDirty=true}
+function resetLab(){clearFaults();E.forEach(e=>{e.cmd=1;e.cpos=1;e.pos=1});SENS.forEach(s=>{s.flag=null;s.fc=0;s.bc=0;s.ewr=0;s.hist.length=0;s.thist.length=0});INC.length=0;Object.keys(HIST).forEach(k=>HIST[k].length=0);S.glr=.74;S.master=true;AI.res=null;AI.cnt=0;S.tgtE=null;S.tgtS=null;SEL=null;log('Lab reset.');incDirty=true;syncCtl()}
+const SCEN=[
+ {n:'Hidden leak on a branch',f(){let e=pickRand(e=>e.k>=2&&e.age>25&&R.P[e.b]>16);e.leaks.push({q:3.5,f:.5});return e}},
+ {n:'Morning burst on a main',f(){S.t=Math.floor(S.t/86400)*86400+6.9*3600;const e=pickRand(e=>e.k<=1);e.leaks.push({q:18,f:.4});return e}},
+ {n:'Sensor drift or real leak?',f(){const s=pickSensor(['PT']);s.fault={k:'drift',b:0,rate:.35};const e=pickRand(e=>e.k===2);e.leaks.push({q:3,f:.5});return e}},
+ {n:'Pumping stage trip',f(){S.speed=300;syncCtl();tripStage('ps2');return null}},
+ {n:'Low-pressure intrusion',f(){const w=SENS.filter(s=>s.type==='WQ'&&s.node!==SRC);const s=w[Math.floor(Math.random()*w.length)];const path=[];let x=s.node;while(x!==SRC){path.push(E[N[x].pe]);x=E[N[x].pe].a}
+  const j=path.findIndex((x,i)=>i>0&&path[i+1]&&path[i+1].k>=2&&x.k>=2),e=path[Math.max(0,j)],up=path[Math.max(0,j)+1]||e;up.block=4000;e.leaks.push({q:1.5,f:.5});return e}},
+ {n:'Valve stuck during isolation',f(){const e=pickRand(e=>e.k===2);e.leaks.push({q:6,f:.5});e.stuck='open';return e}}];
+const pickRand=f=>{const c=E.filter(e=>f(e)&&R.wet[e.b]);return c[Math.floor(Math.random()*c.length)]||E[E.length-1]};
+function runScen(i){const sc=SCEN[i];const tg=S.tgtE;S.tgtE=null;const e=sc.f();S.tgtE=tg;faultsDirty=true;log(`Scenario started: ${sc.n}.`,'b');voice(`Scenario loaded: ${sc.n}. Watching the sensors.`)}
+
+/* ===== Map rendering ===== */
+const svg=$('#map'),vp=$('#vp'),wrap=$('#mapw');
+const POI=[['Truffles',352,55,'#e8710a'],['The Rameshwaram Café',350,185,'#e8710a'],['The Souled Store',365,245,'#4285f4'],['1 MG Lido Mall',128,152,'#4285f4'],['Bangalore International Centre',290,222,'#9334e6'],['Shri Chokkanatha Swami Temple',215,282,'#8b5e3c'],['Ancient Shri Someshwara Swami Temple',165,92,'#8b5e3c'],['Welcomhotel by ITC Hotels',32,215,'#d93025'],['Bagmane Tech Park',504,113,'#5f6368'],['Indiranagar Metro',399,7,'#a066cf'],['Halasuru Metro',190,118,'#a066cf']];
+const tr=(x,y,extra='')=>`style="transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px)${extra} scale(var(--inv))"`;
+const base=`<defs><clipPath id="out" clip-rule="evenodd"><path d="M-2000,-2000H3000V3000H-2000Z${BND}" clip-rule="evenodd"/></clipPath>${GRIDS.map((g,i)=>`<clipPath id="g${i}"><rect x="${g.x0}" y="${g.y0}" width="${g.w}" height="${g.hh}"/></clipPath>`).join('')}</defs>
+<rect x="-3000" y="-3000" width="7000" height="7000" fill="#f3f4f1"/>
+<g clip-path="url(#out)">${GRIDS.map((g,i)=>`<g clip-path="url(#g${i})"><path d="${g.d}" class="oc"/><path d="${g.d}" class="of"/></g>`).join('')}</g>
+${OUTER.map((o,i)=>`<path d="${D(o.p)}" class="oc" style="stroke-width:calc(6px*var(--sr))"/><path id="op${i}" d="${D(o.p)}" class="of" style="stroke-width:calc(4.4px*var(--sr))"/>`).join('')}
+<rect x="468" y="92" width="72" height="42" fill="#e7e5ee" rx="3"/><path d="M95,8C80,40 92,80 120,94C142,90 152,52 140,22C128,0 106,-2 95,8Z" fill="#bfe0f3"/><ellipse cx="300" cy="40" rx="15" ry="6" fill="#bfe0f3"/><ellipse cx="603" cy="100" rx="8" ry="12" fill="#bfe0f3"/>
+${['M246,64L266,64L270,100L248,104Z','M104,262L236,255L256,338L96,338Z','M300,208L318,205L322,232L302,236Z','M20,40L60,36L64,80L24,84Z','M560,150L585,148L588,176L562,178Z'].map(d=>`<path d="${d}" fill="#d6ebcc"/>`).join('')}
+<path d="${BND}" fill="rgba(0,163,212,.045)" stroke="#00a3d4" stroke-width="1.4" stroke-dasharray="7 5"/>
+<path d="${D(cat(F1))}" stroke="#f5ead8" stroke-width="15" fill="none"/><path d="${D(cat(CM))}" stroke="#f5ead8" stroke-width="9" fill="none"/>
+${ROADS.map(r=>`<path d="${D(r.pts)}" class="rc rc${r.tier}"/>`).join('')}${ROADS.map(r=>`<path id="rp-${r.id}" d="${D(r.pts)}" class="rf rf${r.tier}"/>`).join('')}
+<path d="${D(OM.map(p=>[p[0]+1,p[1]-6]))}" fill="none" stroke="#b590d8" stroke-width="2"/>`;
+const labels=`<g>${ROADS.filter(r=>r.name).map(r=>`<text class="lab l${r.tier-1}" dy="-0.75em"><textPath href="#rp-${r.id}" startOffset="${r.id==='oar'?'70%':'50%'}" text-anchor="middle">${esc(r.name)}</textPath></text>`).join('')}
+${OUTER.map((o,i)=>o.n?`<text class="lab l1" dy="-0.75em"><textPath href="#op${i}" startOffset="50%" text-anchor="middle">${esc(o.n)}</textPath></text>`:'').join('')}
+${[['Indiranagar',345,96,'main'],['Halasuru',168,62],['Ulsoor',120,128],['Domlur',312,336],['HAL',500,350],['New Thippasandra',520,176],['CV Raman Nagar',590,52],['Jeevan Bima Nagar',600,258],['Ulsoor Lake',118,52,'wtr']].map(a=>`<text x="${a[1]}" y="${a[2]}" text-anchor="middle" class="area ${a[3]||''}">${a[0]}</text>`).join('')}
+${POI.map(p=>`<g ${tr(p[1],p[2])}><circle r="3.4" fill="${p[3]}" stroke="#fff" stroke-width="1.2"/><text x="6" y="3" class="poi">${esc(p[0])}</text></g>`).join('')}</g>`;
+const nodeG=N.map(n=>{const deg=n.kids.length+(n.pe>=0?1:0);if(n.i===SRC)return`<g ${tr(n.x,n.y)}><circle r="9" fill="#1f6fe5" stroke="#fff" stroke-width="2"/><circle r="3.2" fill="#fff"/></g>`;
+ return deg>=3?`<g class="nd" ${tr(n.x,n.y)}><circle r="4" fill="#fff" stroke="#1f6fe5" stroke-width="1.6"/></g>`:deg===1?`<g class="nd" ${tr(n.x,n.y)}><circle r="2.4" fill="#fff" stroke="#1f6fe5" stroke-width="1.2"/></g>`:''}).join('');
+vp.innerHTML=base+`<g id="gP">${E.map(e=>`<path class="pp t${e.k}" d="${e.d}"/>`).join('')}</g><g id="gSec">${PAIRS.map(p=>`<path class="sec" d="${p.d}"/>`).join('')}</g><g id="gAI"></g><g id="gF">${[0,1,2,3].map(j=>`<path class="fl g b${j}"/><path class="fl c b${j}"/>`).join('')}</g><g id="gN">${nodeG}</g><g id="gC">${CLU.map(c=>`<circle class="cl" r="2.6" ${tr(c.x,c.y)}/>`).join('')}</g>`+labels+
+ `<g id="gH">${E.map(e=>`<path class="hit" data-e="${e.i}" d="${e.d}"/>`).join('')}</g><g id="gV">${E.map(e=>{const f=Math.min(.25,6/e.L),p=ptAt(e,f);return`<g class="vl ${e.k<=1||e.zone!=null?'m':'s'}${e.zone!=null?' zn':''}" data-v="${e.i}" ${tr(p[0],p[1],` rotate(${angAt(e,f).toFixed(0)}deg)`)}><path d="${e.zone!=null?'M-4.5,-3.4L4.5,3.4L4.5,-3.4L-4.5,3.4Z':'M-3.4,-2.5L3.4,2.5L3.4,-2.5L-3.4,2.5Z'}"/></g>`}).join('')}</g>`+
+ `<g id="gS">${SENS.filter(s=>s.type!=='FMI').map(s=>{const n=N[s.node],o={PT:[0,-9],YF:[0,-9],AQS:[9,0],WQ:[-9,0]}[s.type],L={PT:'P',YF:'F',AQS:'A',WQ:'Q'}[s.type];return`<g class="sn" data-s="${s.i}" ${tr(n.x,n.y)}><g transform="translate(${o[0]},${o[1]})"><rect x="-6" y="-6" width="12" height="12" rx="3"/><text y="2.6">${L}</text></g></g>`}).join('')}</g><g id="gX"></g><g id="gSel"></g>`;
+const PE=$$('#gP path'),FLP=$$('#gF path'),CLE=$$('#gC circle'),VLE=$$('#gV .vl'),SNE=$$('#gS .sn'),SECE=$$('#gSec path');
+const pCol=p=>p<.5?'#c3ccd3':p<7?'#e0364c':p<12?'#f08a24':p<18?'#e2b714':p<32?'#13a3b5':'#2a5bd7';
+const qCol=(c,t)=>t>1?'#8a5a2b':c<.2?'#e0364c':c<.5?'#e2a514':'#0f9e84';
+function drawNet(){
+ const L=S.layer;
+ E.forEach(e=>{const w=R.wet[e.b]&&R.q[e.i]>.002;let c;
+  if(!w)c='#c3ccd3';else if(L==='flow')c=['#1557c9','#1f6fe5','#3b86ea','#5b9cf0'][e.k];else if(L==='pressure')c=pCol(R.P[e.b]);else c=qCol(R.cl[e.b],R.tb[e.b]);
+  const el=PE[e.i];if(el._c!==c){el.setAttribute('stroke',c);el._c=c}const dry=!R.wet[e.b];if(el._d!==dry){el.classList.toggle('dry',dry);el._d=dry}});
+ const bk=['','','',''];E.forEach(e=>{if(!R.wet[e.b])return;const v=R.q[e.i]/1000/e.A;const b=v<.02?-1:v<.25?0:v<.6?1:v<1.1?2:3;if(b>=0)bk[b]+=e.d});
+ bk.forEach((d,j)=>[FLP[2*j],FLP[2*j+1]].forEach(p=>{if(p._d!==d){p.setAttribute('d',d||'M0,0');p._d=d}}));
+ CLU.forEach((c,j)=>{const n=E[c.e].b,p=R.wet[n]?R.P[n]:0;const f=p>=7?'#f97316':p>=.5?'#fcd34d':'#c3ccd3';const el=CLE[j];if(el._f!==f){el.setAttribute('fill',f);el._f=f}});
+ VLE.forEach((el,j)=>{const e=E[j];const c=e.stuck?'x':e.pos<.5?'c':'';if(el._c!==c){el.classList.toggle('c',c==='c');el.classList.toggle('x',c==='x');el._c=c}});
+ SNE.forEach(el=>{const s=SENS[+el.dataset.s];const c=s.val==null?'o':s.flag?'b':(s.qbad||(s.type==='AQS'&&PAIRS.some(p=>p.alarm&&(p.A===s.node||p.B===s.node))))?'w':'';if(el._c!==c){el.setAttribute('class','sn '+c);el._c=c}});
+ PAIRS.forEach((p,j)=>{const el=SECE[j];if(el._a!==p.alarm){el.classList.toggle('al',p.alarm);el._a=p.alarm}});
+ svg.classList.toggle('paused',!S.run);
+}
+function drawFaults(){let h='';if(S.reveal)E.forEach(e=>{e.leaks.forEach(l=>{const p=ptAt(e,l.f),big=l.q>=6;h+=`<g ${tr(p[0],p[1])}><circle class="pulse" r="${big?7:5}" fill="none" stroke="#e0364c" stroke-width="2"/><circle r="${big?4.5:3.2}" fill="#e0364c" stroke="#fff" stroke-width="1.2"/></g>`});
+ if(e.block>1){const p=ptAt(e,.5);h+=`<g ${tr(p[0],p[1])}><rect x="-4" y="-4" width="8" height="8" fill="#d98700" stroke="#fff" stroke-width="1.2" transform="rotate(45)"/></g>`}
+ if(e.contam>0){const p=ptAt(e,.5);h+=`<g ${tr(p[0],p[1])}><circle class="pulse" r="5" fill="none" stroke="#8a5a2b" stroke-width="2"/><circle r="3.4" fill="#8a5a2b" stroke="#fff" stroke-width="1.2"/></g>`}});
+ $('#gX').innerHTML=h;faultsDirty=false}
+function drawAI(){let h='';const hi=INC.find(i=>i.open&&HYD.includes(i.kind));
+ if(hi&&hi.step<=2&&hi.cands){hi.cands.forEach(c=>{if(hi.excl.has(c.e)||c.p<.03)return;h+=`<path class="cand" d="${E[c.e].d}" style="stroke-opacity:${(.12+c.p*.5).toFixed(2)}"/>`});
+  const e=E[hi.edge],p=ptAt(e,.5),pr=(hi.cands.find(c=>c.e===hi.edge)||{p:0}).p;h+=`<g ${tr(p[0],p[1])}><g class="spin"><circle r="13" fill="none" stroke="#00a3d4" stroke-width="1.6" stroke-dasharray="5 4"/></g><circle r="2.2" fill="#00a3d4"/></g>`}
+ PAIRS.forEach(p=>{if(p.alarm&&p.est)h+=`<g ${tr(p.est[0],p.est[1])}><path d="M-8,0H8M0,-8V8" stroke="#e0364c" stroke-width="1.4"/><circle r="5" fill="none" stroke="#e0364c" stroke-width="1.2"/></g>`});
+ $('#gAI').innerHTML=h}
+let SEL=null;
+function drawSel(){let h='';if(SEL){let x,y;if(SEL.k==='e'){[x,y]=ptAt(E[SEL.i],.5);h+=`<path class="cand" d="${E[SEL.i].d}" style="stroke:#7fdcf5;stroke-opacity:.6"/>`}else{const n=N[SENS[SEL.i].node];x=n.x;y=n.y}
+ h+=`<g ${tr(x,y)}><g class="spin"><circle r="18" fill="none" stroke="#00a3d4" stroke-width="1.2" stroke-dasharray="2 4"/><path d="M0,-24V-19M0,19V24M-24,0H-19M19,0H24" stroke="#00a3d4" stroke-width="1.6"/></g></g>`}$('#gSel').innerHTML=h}
+
+/* pan and zoom (ported from the supplied map) */
+const V={x:0,y:0,k:1},T={x:0,y:0,k:1};let B=1,raf=0,touched=false,moved=0;
+const size=()=>{const r=wrap.getBoundingClientRect();return[r.width,r.height]};
+const clampV=v=>{const[w,hh]=size();const cx=Math.min(770,Math.max(-120,(w/2-v.x)/v.k)),cy=Math.min(430,Math.max(-90,(hh/2-v.y)/v.k));v.x=w/2-cx*v.k;v.y=hh/2-cy*v.k};
+const apply=()=>{const r=V.k/B;vp.setAttribute('transform',`translate(${V.x} ${V.y}) scale(${V.k})`);svg.style.setProperty('--inv',Math.pow(r,.3)/V.k);svg.style.setProperty('--sw',Math.pow(r,.35));svg.style.setProperty('--sr',Math.pow(r,.5));const z=String(r<1.3?0:r<3?1:r<6?2:3);if(svg.dataset.z!==z)svg.dataset.z=z};
+const loop=()=>{V.x+=(T.x-V.x)*.2;V.y+=(T.y-V.y)*.2;V.k+=(T.k-V.k)*.2;if(Math.abs(T.k-V.k)>T.k*5e-4||Math.abs(T.x-V.x)>.3||Math.abs(T.y-V.y)>.3){apply();raf=requestAnimationFrame(loop)}else{Object.assign(V,T);apply();raf=0}};
+const kick=()=>{if(!raf)raf=requestAnimationFrame(loop)};
+const zoomAt=(px,py,f)=>{const nk=Math.min(B*26,Math.max(B*.3,T.k*f)),r=nk/T.k;T.x=px-(px-T.x)*r;T.y=py-(py-T.y)*r;T.k=nk;clampV(T);kick()};
+const go=(f,cx,cy,anim)=>{const[w,hh]=size();B=.9*Math.min(w/240,hh/335);T.k=B*f;T.x=w/2-cx*T.k;T.y=hh/2-cy*T.k;if(anim)kick();else{Object.assign(V,T);apply()}};
+const fitView=a=>go(1.02,345,172,a);
+fitView(false);
+const roMap=new ResizeObserver(()=>{if(!touched)fitView(false);else B=.9*Math.min(size()[0]/240,size()[1]/335)});roMap.observe(wrap);
+{const P=new Map(),rel=e=>{const r=wrap.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+ svg.addEventListener('wheel',e=>{e.preventDefault();touched=true;const[x,y]=rel(e);zoomAt(x,y,Math.exp(-e.deltaY*(e.deltaMode===1?16:1)*(e.ctrlKey?.01:.0015)))},{passive:false});
+ svg.addEventListener('dblclick',e=>{touched=true;const[x,y]=rel(e);zoomAt(x,y,2)});
+ svg.addEventListener('pointerdown',e=>{P.set(e.pointerId,{p:rel(e)});touched=true;moved=0});
+ window.addEventListener('pointermove',e=>{const o=P.get(e.pointerId);if(!o)return;const q=rel(e);
+  if(P.size===1){const dx=q[0]-o.p[0],dy=q[1]-o.p[1];moved+=Math.abs(dx)+Math.abs(dy);[V,T].forEach(v=>{v.x+=dx;v.y+=dy;clampV(v)});apply()}
+  else if(P.size===2){moved+=10;const ot=[...P.entries()].find(([id])=>id!==e.pointerId)[1].p,pm=[(o.p[0]+ot[0])/2,(o.p[1]+ot[1])/2],pd=len(o.p,ot),nm=[(q[0]+ot[0])/2,(q[1]+ot[1])/2],nd=len(q,ot);
+   Object.assign(T,V);T.x+=nm[0]-pm[0];T.y+=nm[1]-pm[1];zoomAt(nm[0],nm[1],nd/(pd||1));Object.assign(V,T);apply()}o.p=q});
+ const up=e=>P.delete(e.pointerId);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
+ svg.addEventListener('click',e=>{if(moved>6)return;const v=e.target.closest('[data-v]'),s=e.target.closest('[data-s]'),p=e.target.closest('[data-e]');
+  if(v){const ed=E[+v.dataset.v];setValve(ed,ed.cmd?0:1);select('e',ed.i)}else if(s)select('s',+s.dataset.s);else if(p)select('e',+p.dataset.e);else select(null)});}
+$('#zin').onclick=()=>{touched=true;const[w,h]=size();zoomAt(w/2,h/2,1.6)};$('#zout').onclick=()=>{touched=true;const[w,h]=size();zoomAt(w/2,h/2,1/1.6)};$('#zfit').onclick=()=>{touched=false;fitView(true)};
+function setValve(e,v){e.cmd=v;log(`${vName(e)} on ${where(e)} commanded ${v?'open':'closed'} by operator.`,v?'':'w');inspKey=''}
+function select(k,i){SEL=k?{k,i}:null;S.tgtE=k==='e'?i:null;S.tgtS=k==='s'?i:null;inspKey='';drawSel();renderInsp();renderTgt();if(k==='s')highlightRow()}
+
+/* ===== Side panels ===== */
+const chainEl=$('#chain');
+function renderChain(){chainEl.innerHTML=STG.map((s,j)=>`${j?'<span class="arrow">›</span>':''}<button class="st${s.up?'':' down'}" data-stg="${s.id}" title="${esc(s.r)}"><b>${esc(s.n)}</b><small>${s.id==='glr'?fx(S.glr*100,0)+'% · in '+fx(S.qb,0)+' L/s':s.id==='dma'?(S.master?fx(R?R.Qin:0,0)+' L/s':'Closed'):s.up?(s.id==='tkh'&&S.chlorFail?'Dosing fault':'Running'):'Tripped'}</small>${s.id==='glr'?`<span class="lv"><i style="width:${(S.glr*100).toFixed(0)}%"></i></span>`:''}</button>`).join('')}
+chainEl.addEventListener('click',e=>{const b=e.target.closest('[data-stg]');if(!b)return;const id=b.dataset.stg;if(id==='dma'){setMaster(!S.master)}else if(id==='glr'){voice(`City GLR at ${fx(S.glr*100,0)}%, bulk inflow ${fx(S.qb,1)} L/s, DMA draw ${fx(R.Qin,1)} L/s.`)}else tripStage(id);renderChain()});
+function legend(){const L=S.layer,r=(c,t)=>`<div><i style="background:${c}"></i>${t}</div>`;$('#legend').innerHTML=(L==='flow'?r('#1557c9','Water flowing')+r('#c3ccd3','No supply')+r('#f97316','Homes served')+r('#fcd34d','Homes, low pressure'):L==='pressure'?r('#2a5bd7','Above 3.2 bar')+r('#13a3b5','1.8 to 3.2 bar')+r('#e2b714','1.2 to 1.8 bar')+r('#f08a24','0.7 to 1.2 bar')+r('#e0364c','Below 0.7 bar'):r('#0f9e84','Chlorine 0.5 mg/L or more')+r('#e2a514','Chlorine 0.2 to 0.5')+r('#e0364c','Chlorine below 0.2')+r('#8a5a2b','Turbidity above 1 NTU'))+`<div style="grid-column:1/-1;color:#557080">Zoom in to see valves, sensors and homes.</div>`}
+function kpis(){const ok=R.sv/TOTAL_HH,open=INC.filter(i=>i.open).length,u=S.ufw*100;
+ const K=[['Inlet flow',fx(FM.val,1)+' L/s','Twin '+fx(TW.Qin,1),''],['Inlet pressure',fx(SENS[1].val,2)+' bar','Set point '+fx(S.H0bar,1),SENS[1].val<1?'bad':''],['Unaccounted water',fx(u,1)+'%','Target 16%',u>27?'bad':u>16?'warn':''],
+  ['Homes served',fx(ok*100,0)+'%',R.lo.toLocaleString('en-IN')+' low, '+R.dr.toLocaleString('en-IN')+' dry',ok<.9?'bad':ok<.98?'warn':''],];
+ $('#kpis').innerHTML=K.map(k=>`<div class="kpi ${k[3]}"><span>${k[0]}</span><b>${k[1]}</b><small>${k[2]}</small></div>`).join('')}
+function aiPanel(){$('#aiTxt').textContent=AI.txt;const core=$('#core');core.className='core'+(AI.lvl===2?' b':AI.lvl===1?' w':'');$('#coreTxt').textContent=AI.lvl===2?'Anomaly':AI.lvl===1?'Incident open':'Online';
+ const hi=INC.find(i=>i.open&&HYD.includes(i.kind));$('#aiCands').innerHTML=hi&&hi.cands?`<div class="lbl">Location hypotheses</div>`+hi.cands.filter(c=>!hi.excl.has(c.e)).slice(0,3).map(c=>`<div class="row" style="margin:2px 0;font-size:13px"><span style="flex:1">${esc(where(E[c.e]))}</span><span class="pill">${c.kind==='leak'?'leak':c.kind==='valve'?'closed':'blockage'} ${Math.round(c.p*100)}%</span></div>`).join(''):''}
+function alarms(){const a=[];INC.filter(i=>i.open).forEach(i=>a.push(['bad',i.id+' · '+i.title]));SENS.filter(s=>s.flag).forEach(s=>a.push(['warn',s.id+' flagged: '+s.flag]));PAIRS.filter(p=>p.alarm).forEach(p=>a.push(['warn',p.id+' acoustic leak noise, Δt '+fx(p.dt*1000,1)+' ms']));
+ if(R.dr>0)a.push(['mut',R.dr.toLocaleString('en-IN')+' households without water']);if(S.glr<.2)a.push(['bad','City GLR below 20%']);
+ $('#alarms').innerHTML=a.length?a.map(x=>`<div><span class="pill ${x[0]}">${x[0]==='bad'?'Alarm':x[0]==='warn'?'Warning':'Info'}</span>${esc(x[1])}</div>`).join(''):'<span class="empty">No active alarms.</span>'}
+function chart(cv,ser,o){const w=cv.clientWidth,h=cv.clientHeight;if(!w)return;const dpr=devicePixelRatio||1;if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+ const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);let mn=o.min,mx=o.max;
+ if(mn==null||mx==null){let a=Infinity,b=-Infinity;ser.forEach(s=>s.d.forEach(v=>{if(v!=null&&isFinite(v)){a=Math.min(a,v);b=Math.max(b,v)}}));(o.lines||[]).forEach(l=>{a=Math.min(a,l.y);b=Math.max(b,l.y)});if(!isFinite(a)){a=0;b=1}const p=(b-a)*.12||1;if(mn==null)mn=Math.max(o.floor??-Infinity,a-p);if(mx==null)mx=b+p}
+ const L=36,Rr=8,Tp=6,Bt=16,W=w-L-Rr,Hh=h-Tp-Bt,X=i=>L+i/(HMAX-1)*W,Y=v=>Tp+Hh-(v-mn)/(mx-mn)*Hh;
+ c.font='12px Inter,sans-serif';c.fillStyle='#6b7f8b';c.strokeStyle='#e6eef2';c.lineWidth=1;
+ for(let j=0;j<=3;j++){const v=mn+(mx-mn)*j/3,y=Y(v);c.beginPath();c.moveTo(L,y);c.lineTo(w-Rr,y);c.stroke();c.fillText(v.toFixed(o.dp??0),2,y+4)}
+ (o.lines||[]).forEach(l=>{c.save();c.setLineDash([4,4]);c.strokeStyle=l.c;c.beginPath();c.moveTo(L,Y(l.y));c.lineTo(w-Rr,Y(l.y));c.stroke();c.restore();c.fillStyle=l.c;c.fillText(l.t,L+4,Y(l.y)-4)});
+ const n=ser[0].d.length,off=HMAX-n;
+ ser.forEach(s=>{c.strokeStyle=s.c;c.lineWidth=s.w||1.8;c.setLineDash(s.dash||[]);c.beginPath();let pen=false;s.d.forEach((v,i)=>{if(v==null||!isFinite(v)){pen=false;return}const x=X(i+off),y=Y(clamp(v,mn,mx));pen?c.lineTo(x,y):c.moveTo(x,y);pen=true});c.stroke()});c.setLineDash([]);
+ if(o.fill&&n){c.fillStyle='rgba(31,111,229,.08)';c.beginPath();c.moveTo(X(off),Y(mn));o.fill.forEach((v,i)=>c.lineTo(X(i+off),Y(clamp(v??mn,mn,mx))));c.lineTo(X(off+n-1),Y(mn));c.fill()}
+ c.fillStyle='#6b7f8b';c.fillText('now',w-Rr-24,h-2);let lx=L;ser.forEach(s=>{if(!s.n)return;c.fillStyle=s.c;c.fillRect(lx,h-9,10,3);c.fillStyle='#557080';c.fillText(s.n,lx+13,h-3);lx+=c.measureText(s.n).width+26})}
+function charts(){chart($('#cvQ'),[{d:HIST.qin,c:'#1f6fe5',n:'Measured'},{d:HIST.qtw,c:'#00a3d4',dash:[5,4],n:'Twin'},{d:HIST.bill,c:'#f97316',w:1.4,n:'Billed use'}],{floor:0,dp:0});
+ chart($('#cvP'),[{d:HIST.pin,c:'#1f6fe5',n:'Inlet'},{d:HIST.pmin,c:'#e0364c',n:'Lowest sensor'}],{min:0,dp:1,lines:[{y:.69,c:'#d98700',t:'7 m service minimum'}]});
+ chart($('#cvU'),[{d:HIST.ufw,c:'#e0364c',n:'UfW'}],{floor:0,dp:0,lines:[{y:16,c:'#0f9e84',t:'16% target'},{y:27,c:'#d98700',t:'27% city level, 2024'}]});
+ if(SEL&&SEL.k==='s'){const cv=$('#cvS');if(cv){const s=SENS[SEL.i];chart(cv,[{d:s.hist,c:'#1f6fe5',n:'Reading'},{d:s.thist,c:'#00a3d4',dash:[5,4],n:'Twin'}],{dp:s.type==='YF'||s.type==='FMI'?0:2,floor:0})}}}
+let inspKey='';
+function renderInsp(){const el=$('#insp');if(!SEL){if(inspKey!=='none'){el.innerHTML='';inspKey='none'}return}
+ if(SEL.k==='e'){const e=E[SEL.i],key='e'+e.i+e.cmd+e.stuck+e.leaks.length+e.block+e.contam+S.reveal;if(key!==inspKey){inspKey=key;
+  const fl=[...e.leaks.map(l=>`Leak ${fx(l.q,1)} L/s at 2.5 bar`),e.block>1?'Partial blockage':'',e.stuck?'Valve stuck '+e.stuck:'',e.contam?'Contamination ingress':''].filter(Boolean);
+  el.innerHTML=`<div class="hud"><div class="ih"><b>${eName(e)}</b><span class="pill">${TIER[e.k].lab}</span><button class="x" data-act="desel" aria-label="Close">×</button></div>
+  <p style="margin:4px 0;font-size:13px;color:#557080">${esc(e.name||'Street pipe')} · ${e.D*1000} mm · ${e.age} years</p>
+  <div class="kv" id="ikv"></div>
+  <div class="row"><button class="btn sm ${e.cmd?'bad':'pri'}" data-act="${e.cmd?'vclose':'vopen'}">${e.cmd?'Close valve':'Open valve'}</button><button class="btn sm" data-inj="leak">Add leak</button><button class="btn sm" data-inj="block">Add blockage</button><button class="btn sm" data-act="efix">Repair</button></div>
+  ${S.reveal&&fl.length?`<div class="lbl">Injected faults</div><div class="row">${fl.map(f=>`<span class="pill bad">${f}</span>`).join('')}</div>`:''}</div>`}
+  const pb=R.wet[e.b]?R.P[e.b]:0,v=R.q[e.i]/1000/e.A;
+  $('#ikv').innerHTML=[['Flow',fx(R.q[e.i],1)+' L/s'],['Pressure',fx(pb/10.197,2)+' bar'],['Valve',e.pos>.5?'Open':'Closed'],['Homes fed',N[e.b].subHH.toLocaleString('en-IN')]].map(x=>`<div><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}
+ else{const s=SENS[SEL.i],key='s'+s.i+(s.fault&&s.fault.k)+s.flag+S.reveal;if(key!==inspKey){inspKey=key;
+  el.innerHTML=`<div class="hud"><div class="ih"><b>${s.id}</b><button class="x" data-act="desel" aria-label="Close">×</button></div>
+<div class="kv" id="ikv"></div><canvas class="cv" id="cvS" style="height:110px"></canvas>
+  ${s.flag?`<div class="row"><span class="pill bad">AI flag: ${s.flag}</span></div>`:''}${S.reveal&&s.fault?`<div class="row"><span class="pill warn">Injected: ${FDESC[s.fault.k]}</span></div>`:''}
+  <div class="row"><button class="btn sm" data-inj="drift">Add drift</button><button class="btn sm" data-inj="offline">Dropout</button><button class="btn sm" data-act="sfix">Recalibrate</button></div></div>`;setTimeout(charts,0)}
+  const rw=s.raw||{},rows=[['Reading',s.val==null?'No data':fx(s.val,s.type==='WQ'||s.type==='PT'||s.type==='AQS'?2:1)+' '+s.unit],['Twin expects',fx(s.exp,2)+' '+s.unit],['Range',s.rng[0]+' to '+s.rng[1]+' '+s.unit]];
+  if(s.type==='PT')rows.push(['ESP32 pin',fx(rw.va,2)+' V'],['ADC count',rw.adc+' / 4095']);
+  if(s.type==='YF')rows.push(['Pulse rate',fx(rw.hz,1)+' Hz'],['Signal',rw.pin+' V']);
+  if(s.type==='AQS'){const pr=PAIRS.filter(p=>(p.A===s.node||p.B===s.node)&&p.alarm);rows.push(['Hydrophone',fx(s.v2,1)+' dB'],['Leak noise',pr.length?pr.map(p=>fx(p.dA,0)+' m along '+p.id).join('; '):'Quiet'])}
+  if(s.type==='WQ')rows.push(['Turbidity',fx(s.v2,2)+' NTU'],['Water age',R.wet[s.node]?fx(R.age[s.node],1)+' h':'–']);
+  $('#ikv').innerHTML=rows.map(x=>`<div><span>${x[0]}</span><b>${esc(x[1])}</b></div>`).join('')}}
+const SDESC={FMI:'Bulk meter at the DMA inlet. Inlet flow minus billed use gives the unaccounted-for water balance.',PT:'Low-cost pressure transducer read by an ESP32 through a 0.66 voltage divider to keep the signal under 3.3 V.',YF:'YF-S201 on a sample building service line. The ESP32 counts Hall pulses: F = 7.5 × Q (L/min). Below 1 L/min it does not register; above 30 L/min it is out of range.',AQS:'Paired acoustic station on a main. Pairs about 500 m apart correlate leak noise; the time difference gives the leak position.',WQ:'Water quality probe at a customer end point. Free chlorine falls with water age; turbidity rises with ingress.'};
+function renderTgt(){$('#tgtTxt').innerHTML=S.tgtE!=null?`Pipe faults go to <b>${esc(where(E[S.tgtE]))}</b>. Sensor faults go to a random sensor.`:S.tgtS!=null?`Sensor faults go to <b>${SENS[S.tgtS].id}</b>. Pipe faults go to a random pipe, weighted by age and length.`:'Nothing selected: faults go to a random pipe (weighted by age and length) or a random sensor. Click a pipe or sensor on the map to target it.'}
+function renderInc(){const el=$('#incList');const nOpen=INC.filter(i=>i.open).length;const nb=$('#incN');nb.hidden=!nOpen;nb.textContent=nOpen;
+ if(!INC.length){el.innerHTML='<div class="hud"><p class="empty" style="margin:0">No incidents yet. Inject a fault or run a scenario; the AI core opens an incident when the sensors show it.</p></div>';return}
+ el.innerHTML=INC.slice(0,12).map(i=>{const st=i.steps[i.step],imp=i.edge!=null&&i.open&&HYD.concat('quality').includes(i.kind)&&i.step<=2?`<p style="color:#557080">Isolating cuts supply to ${N[E[i.edge].b].subHH.toLocaleString('en-IN')} homes.</p>`:'';
+  return`<div class="hud inc${i.open?'':' closed'}"><div class="ih"><b>${i.id}</b><span>${esc(i.title)}</span><span class="pill ${i.open?'bad':'ok'}" style="margin-left:auto">${i.open?'Open':'Closed'}</span></div>
+  <p>${tstr(i.t0)}${i.edge!=null?' · '+esc(where(E[i.edge])):''}${i.sensor!=null?' · '+SENS[i.sensor].id:''}</p>
+  <ol class="steps">${i.steps.map((s,j)=>`<li class="${!i.open||j<i.step?'d':j===i.step?'c':''}"><div>${s.n}${j===i.step&&i.open?` · <span style="color:#557080">${esc(s.w)}</span>`:''}${j===i.step&&i.open?`<div class="pg"><i data-pg="${i.id}"></i></div>`:''}</div></li>`).join('')}</ol>${imp}
+  ${i.notes.length?`<p style="color:#557080">${esc(i.notes[i.notes.length-1])}</p>`:''}
+  ${i.open&&st?`<div class="row">${i.run?`<span class="pill">${esc(st.n)} in progress</span>`:`<button class="btn sm pri" data-act="iok" data-id="${i.id}">Approve: ${esc(st.n)}</button>`}${i.edge!=null?`<button class="btn sm" data-act="iloc" data-id="${i.id}">Show on map</button>`:''}</div>`:''}</div>`}).join('')}
+function progBars(){INC.forEach(i=>{if(!i.open)return;const b=document.querySelector(`[data-pg="${i.id}"]`),st=i.steps[i.step];if(b&&st&&st.d)b.style.width=(i.prog/st.d*100).toFixed(1)+'%'})}
+function renderLog(){$('#log').innerHTML=LOG.slice(0,120).map(l=>`<div><time>${tstr(l.t)}</time><span class="${l.c}">${esc(l.msg)}</span></div>`).join('');logDirty=false}
+$('#senT').innerHTML=SENS.map(s=>`<tr data-sel="${s.i}"><td><b>${s.id}</b></td><td id="sv${s.i}"></td><td id="se${s.i}"></td><td id="ss${s.i}"></td></tr>`).join('');$('#senCnt').textContent=SENS.length+' sensors';
+function sensorTable(){SENS.forEach(s=>{const dp=s.type==='FMI'||s.type==='YF'?1:2;$('#sv'+s.i).textContent=s.val==null?'No data':fx(s.val,dp)+' '+s.unit+(s.type==='AQS'?' · '+fx(s.v2,0)+' dB':s.type==='WQ'?' · '+fx(s.v2,1)+' NTU':'');$('#se'+s.i).textContent=fx(s.exp,dp);
+ const st=s.val==null?['mut','Offline']:s.flag?['bad','Flagged']:s.qbad?['warn','Quality']:s.type==='YF'&&s.raw.q<1?['mut','Below 1 L/min']:s.type==='YF'&&s.raw.q>30?['warn','Over range']:['ok','Healthy'];const c=$('#ss'+s.i);const h=`<span class="pill ${st[0]}">${st[1]}</span>`;if(c._h!==h){c.innerHTML=h;c._h=h}})}
+function highlightRow(){$$('#senT tr').forEach(r=>r.classList.toggle('sel',SEL&&SEL.k==='s'&&+r.dataset.sel===SEL.i))}
+$('#senT').addEventListener('click',e=>{const r=e.target.closest('[data-sel]');if(r)select('s',+r.dataset.sel)});
+$('#scen').innerHTML=SCEN.map((s,i)=>`<button class="btn" data-scen="${i}">${esc(s.n)}</button>`).join('');
+$('#notes').innerHTML=`<h3>How the lab works</h3>
+<p>Each tick, the engine solves the pipe network twice: once with the injected faults (the "real" network) and once as a clean digital twin with the same valve commands, demand forecast and inlet set point. Sensors read the real network through their own physics (ESP32 ADC, Hall pulses, hydrophones). The AI core compares readings with the twin, flags faulty sensors, then tests a leak and a blockage hypothesis on every pipe and ranks them by how well they reproduce the residuals. Acoustic pairs on the mains narrow the search. Incidents then follow the BWSSB repair chain from the overview: report, inspect, isolate, repair, restore and confirm.</p>
+<h4>Taken from the supplied PDFs</h4><ul>
+<li>Bulk chain: Shiva Anicut, Netkal Balancing Reservoir, TK Halli treatment, pumping at TK Halli, Harohalli and Tataguni, then ground level reservoirs and street pipes.</li>
+<li>Roles: Junior Engineer inspects, valveman isolates, fitter gang repairs, larger jobs go to a contractor sanctioned by the Executive Engineer, call centre 1916 logs and calls back. Bulk faults belong to the Cauvery wing.</li>
+<li>YF-S201 flow meter, about 1 to 30 L/min, measures only at its own point.</li>
+<li>Pressure transducer 0 to 1.2 MPa (0 to 12 bar); pressure alone rarely pinpoints a leak.</li>
+<li>AQS hydrophone and pressure units paired along mains, typical spacing 300 to 1,000 m, 500 m used here.</li>
+<li>ESP32 inputs are 3.3 V logic; 5 V sensor signals need a level shifter or divider.</li>
+<li>UfW about 27% city-wide in 2024; contract target 16% per DMA.</li></ul>
+<h4>Assumptions (please confirm or correct)</h4><ol>
+<li>Map scale about 9 m per map unit, so 100 Feet Road is about 2.6 km.</li>
+<li>${TOTAL_HH.toLocaleString('en-IN')} service connections, about 4.5 people each at 135 litres per person per day (0.6 m³ per connection per day).</li>
+<li>Pipe sizes 400, 250, 150 and 100 mm by how much of the network each pipe feeds; ages 8 to 52 years; Hazen-Williams C falls with age.</li>
+<li>Continuous supply at an inlet set point of 2.6 bar; the valveman schedule switch gives three zones intermittent windows.</li>
+<li>City GLR of 1.8 ML fed at ${fx(QB,0)} L/s when all bulk stages run.</li>
+<li>Demand peaks at 07:00 and 19:30; homes need about 1 bar (10 m) for full flow.</li>
+<li>Background leakage of 18% of average demand, higher on older pipes.</li>
+<li>The inlet bulk meter is utility-grade (0 to 150 L/s). The PDFs name only the YF-S201 prototype meter.</li>
+<li>Transducer output 0.5 to 4.5 V through a 0.66 divider into a 12-bit ESP32 ADC.</li>
+<li>YF-S201 pulse factor F = 7.5 × Q, a common datasheet value.</li>
+<li>Sound speed 1,100 m/s and attenuation 0.025 dB/m on metallic mains.</li>
+<li>Chlorine and turbidity probes are not in the PDFs; limits of 0.2 mg/L and 1 NTU follow BIS 10500.</li>
+<li>Crew durations (inspect 30 min, repair 2 to 5 h) are estimates.</li></ol>
+<h4>Network in this lab</h4><p>${E.length} pipe segments with one valve each, ${NT} nodes, ${CLU.length} building clusters, ${SENS.length} sensors: 1 inlet meter, ${SENS.filter(s=>s.type==='PT').length} pressure transducers, ${SENS.filter(s=>s.type==='YF').length} YF-S201 meters, ${AQS_.length} AQS stations forming ${PAIRS.length} sections, ${SENS.filter(s=>s.type==='WQ').length} quality probes.</p>
+<p style="color:#557080">Simulated network. Not actual BWSSB infrastructure.</p>`;
+
+/* ===== Controls ===== */
+const SPD=[1,10,60,300];$('#spd').innerHTML=SPD.map(v=>`<button data-sp="${v}">${v}×</button>`).join('');
+function syncCtl(){$$('#spd button').forEach(b=>b.classList.toggle('on',+b.dataset.sp===S.speed));$('#play').textContent=S.run?'Pause':'Run';
+ [['#tgMaster',S.master],['#tgAuto',S.auto],['#tgSched',S.sched],['#tgReveal',S.reveal]].forEach(([id,v])=>{const b=$(id);b.classList.toggle('on',v);b.setAttribute('aria-checked',v)})}
+function setMaster(v){S.master=v;log(v?'Water supply to Indiranagar switched on.':'Water supply to Indiranagar switched off at the DMA inlet.',v?'':'w');syncCtl()}
+$('#spd').onclick=e=>{const b=e.target.closest('[data-sp]');if(b){S.speed=+b.dataset.sp;syncCtl()}};
+$('#play').onclick=()=>{S.run=!S.run;syncCtl()};
+$('#tgMaster').onclick=()=>setMaster(!S.master);
+$('#tgAuto').onclick=()=>{S.auto=!S.auto;log(S.auto?'Autopilot on: the AI approves each response step.':'Autopilot off: steps wait for operator approval.');syncCtl();incDirty=true};
+$('#tgSched').onclick=()=>{S.sched=!S.sched;log(S.sched?'Valveman schedule on: zones A, B and C receive water in set windows.':'Valveman schedule off: continuous supply.');syncCtl()};
+$('#tgReveal').onclick=()=>{S.reveal=!S.reveal;faultsDirty=true;inspKey='';syncCtl()};
+$('#layer').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;S.layer=b.dataset.l;$$('#layer button').forEach(x=>x.classList.toggle('on',x===b));legend();drawNet()};
+$('#tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;$$('.tab').forEach(x=>x.classList.toggle('on',x===b));$$('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+b.dataset.t));if(b.dataset.t==='inc')incDirty=true;setTimeout(charts,0)};
+[['#leakSz','#leakSzO',v=>{S.leakSz=+v;return fx(v,1)+' L/s'}],['#hset','#hsetO',v=>{S.H0bar=+v;return fx(v,1)+' bar'}],['#dmul','#dmulO',v=>{S.dmul=+v;return fx(v,2)+'×'}],['#bgp','#bgpO',v=>{S.bgPct=v/100;return v+'%'}]].forEach(([i,o,f])=>{$(i).addEventListener('input',e=>{$(o).textContent=f(e.target.value)})});
+$('#side').addEventListener('click',e=>{const b=e.target.closest('[data-inj],[data-act],[data-scen]');if(!b)return;
+ if(b.dataset.scen!=null)return runScen(+b.dataset.scen);
+ if(b.dataset.inj){inject(b.dataset.inj);inspKey='';drawFaults();return}
+ const a=b.dataset.act,inc=INC.find(i=>i.id===b.dataset.id);
+ if(a==='desel')select(null);
+ else if(a==='vopen'&&SEL)setValve(E[SEL.i],1);else if(a==='vclose'&&SEL)setValve(E[SEL.i],0);
+ else if(a==='efix'&&SEL){const ed=E[SEL.i];ed.leaks=[];ed.block=1;ed.stuck=null;ed.contam=0;faultsDirty=true;inspKey='';log(`Manual repair on ${where(ed)}.`)}
+ else if(a==='sfix'&&SEL){const s=SENS[SEL.i];s.fault=null;s.flag=null;s.fc=0;s.bc=0;s.ewr=0;s.hist.length=0;s.thist.length=0;inspKey='';log(`${s.id} recalibrated by operator.`)}
+ else if(a==='iok'&&inc){inc.run=true;incDirty=true;log(`${inc.id}: operator approved ${inc.steps[inc.step].n.toLowerCase()}.`)}
+ else if(a==='iloc'&&inc){const p=ptAt(E[inc.edge],.5);touched=true;go(2.5,p[0],p[1],true);select('e',inc.edge)}
+ else if(a==='idis'&&inc){inc.closedV.forEach(i=>E[i].cmd=1);closeInc(inc,'Dismissed by operator.')}
+ drawFaults()});
+
+/* ===== Main loop ===== */
+const clkSub=h=>h<5?'Night minimum':h<10?'Morning peak':h<17?'Daytime':h<22?'Evening peak':'Night';
+let k=0,last=performance.now();
+function frame(){const now=performance.now(),rdt=Math.min(.5,(now-last)/1000);last=now;if(S.run)tick(rdt*S.speed);k++;
+ const x=hhmm(S.t);$('#clk').textContent=`Day ${x.d} · ${pad(x.h,2)}:${pad(x.m,2)}`;$('#clkSub').textContent=clkSub(x.hh);
+ if(k%2===0){drawNet();progBars()}
+ if(k%4===0){pushHist();sensorTable();kpis();renderInsp();renderChain()}
+ if(k%5===0){if(S.run)aiStep();aiPanel();alarms();drawAI();charts();if(incDirty){renderInc();incDirty=false}if(logDirty)renderLog()}
+ if(k%10===0)incDirty=true;
+ if(faultsDirty)drawFaults()}
+// warm up the twin and the history so the lab opens mid-use
+for(let j=0;j<60;j++){tick(6);if(j%2===0)pushHist()}
+syncCtl();legend();renderTgt();renderChain();drawNet();drawFaults();
+log('BWSSB.AI core online. Digital twin synchronised with '+SENS.length+' sensors.');
+SCEN[0].f();faultsDirty=true;log('Starting scenario: hidden leak on a branch. Watch the AI core locate it.','b');
+setInterval(frame,200);
+window.__lab={S,E,N,SENS,INC,AI,PAIRS,inject,runScen,tick,aiStep,pushHist,resetLab,SCEN,nbrs,get R(){return R}};
+}
+</script>
+</body>
+</html>

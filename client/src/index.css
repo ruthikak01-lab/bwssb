@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+/* Neutral palette from the Stitch designs (stitch_neutral_palette_login_page). */
+@theme {
+  --font-sans: "Instrument Sans", system-ui, sans-serif;
+  --font-mono: "Source Code Pro", ui-monospace, monospace;
+  --color-primary: #745a43;
+  --color-secondary: #cfc2b5;
+  --color-surface: #f2ece9;
+  --color-ink: #291806;
+  --color-ink-muted: #5a422d;
+  --color-card: #fffbff;
+  --color-card-low: #f6efec;
+  --color-line: #d1c4b7;
+  --color-outline: #80756a;
+  --color-normal: #2e6b45;
+  --color-normal-bg: #e4f1e8;
+  --color-suspicious: #8c5800;
+  --color-suspicious-bg: #f9eedb;
+  --color-critical: #ba1a1a;
+  --color-critical-bg: #fce8e6;
+  --color-pipe: #2b7a9b;
+}
+
+body { @apply bg-surface text-ink font-sans antialiased; }
+.icon { font-family: "Material Symbols Outlined"; font-size: 20px; line-height: 1; vertical-align: middle; font-weight: 400; }
+.card { @apply bg-card border border-line rounded-lg; }
+.btn { @apply inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium border border-line bg-card hover:bg-card-low disabled:opacity-50 disabled:cursor-not-allowed; }
+.btn-primary { @apply bg-primary text-white border-primary hover:bg-primary/90; }
+.input { @apply w-full rounded-md border border-line bg-white px-3 py-1.5 text-sm focus:outline-2 focus:outline-primary; }
+.label { @apply block text-xs font-medium text-ink-muted mb-1; }
+.map svg path, .map svg circle, .map svg rect { vector-effect: non-scaling-stroke; }
