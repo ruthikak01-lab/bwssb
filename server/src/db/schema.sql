@@ -5,9 +5,13 @@ CREATE TABLE IF NOT EXISTS users (
   id            SERIAL PRIMARY KEY,
   email         TEXT NOT NULL UNIQUE,
   name          TEXT NOT NULL,
-  password_hash TEXT NOT NULL,
+  password_hash TEXT,          -- local sign-in only
+  auth_id       TEXT UNIQUE,   -- Supabase Auth user id (sub claim)
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+-- Upgrade databases created before Supabase Auth support.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS auth_id TEXT UNIQUE;
+ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL;
 
 CREATE TABLE IF NOT EXISTS areas (
   id              TEXT PRIMARY KEY,
@@ -134,3 +138,20 @@ CREATE TABLE IF NOT EXISTS notifications (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   read_at    TIMESTAMPTZ
 );
+
+-- Row Level Security with no policies: on Supabase this blocks the public
+-- Data API (anon and authenticated roles) from every table. The app server
+-- connects as the table owner, which RLS does not restrict.
+ALTER TABLE users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE areas ENABLE ROW LEVEL SECURITY;
+ALTER TABLE nodes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE pipelines ENABLE ROW LEVEL SECURITY;
+ALTER TABLE sensors ENABLE ROW LEVEL SECURITY;
+ALTER TABLE configuration ENABLE ROW LEVEL SECURITY;
+ALTER TABLE simulation_scenarios ENABLE ROW LEVEL SECURITY;
+ALTER TABLE sensor_readings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE zone_status ENABLE ROW LEVEL SECURITY;
+ALTER TABLE alerts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE maintenance_assignments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE alert_history ENABLE ROW LEVEL SECURITY;
+ALTER TABLE notifications ENABLE ROW LEVEL SECURITY;

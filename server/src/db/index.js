@@ -20,10 +20,10 @@ const DEFAULT_CONFIG = [
 // Default local data folder for the embedded database (no database server needed).
 export const LOCAL_DATA_DIR = join(here, '../../data/db');
 
-// With DATABASE_URL set, connects to that PostgreSQL server. Otherwise uses
-// PGlite, PostgreSQL embedded in the app, storing data in LOCAL_DATA_DIR
-// (or in memory for 'memory://').
-export function createPool(connectionString = process.env.DATABASE_URL) {
+// With SUPABASE_DB_URL (Supabase) or DATABASE_URL set, connects to that
+// PostgreSQL server. Otherwise uses PGlite, PostgreSQL embedded in the app,
+// storing data in LOCAL_DATA_DIR (or in memory for 'memory://').
+export function createPool(connectionString = process.env.SUPABASE_DB_URL || process.env.DATABASE_URL) {
   if (connectionString && /^postgres(ql)?:\/\//.test(connectionString)) return new pg.Pool({ connectionString });
   return createEmbeddedPool(connectionString || LOCAL_DATA_DIR);
 }

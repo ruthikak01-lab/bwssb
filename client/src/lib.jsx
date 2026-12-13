@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createClient } from '@supabase/supabase-js';
 
 // ----- API -----
 export async function api(path, { method = 'GET', body } = {}) {
@@ -11,6 +12,24 @@ export async function api(path, { method = 'GET', body } = {}) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw Object.assign(new Error(data.error || `Request failed (${res.status})`), { status: res.status });
   return data;
+}
+
+// ----- Sign-in mode -----
+// The server says whether it uses Supabase Auth (and gives the project URL and
+// publishable key) or local email and password.
+let authConfig;
+export async function getAuthConfig() {
+  authConfig ||= api('/auth/config').then(c => ({
+    ...c,
+    supabase: c.mode === 'supabase' ? createClient(c.supabase.url, c.supabase.publishableKey) : null,
+  })).catch(err => { authConfig = null; throw err; });
+  return authConfig;
+}
+
+export async function signOut() {
+  const { supabase } = await getAuthConfig();
+  if (supabase) await supabase.auth.signOut();
+  await api('/auth/logout', { method: 'POST' });
 }
 
 // ----- Session and real-time updates -----

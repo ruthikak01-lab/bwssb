@@ -23,7 +23,7 @@ Simulate damage → readings → detection (flow, pressure, vibration) → zone 
 | Severity | 0 breaches = Normal, 1 = Suspicious, 2 or more = Critical | Chosen by project owner |
 | Verification | 2 consecutive normal readings resolve an issue (editable) | Documentation §18.5 |
 | Monitoring interval | 30 min: staleness flag and loss-volume window (editable) | Documentation §8.3 |
-| Login | Email and password; all users have the same access | Documentation §4.2 |
+| Login | Email and password (Supabase Auth when configured, otherwise local); all users have the same access | Documentation §4.2 |
 
 Water loss: `flow difference = incoming − outgoing` (L/min); `estimated volume = flow difference × monitoring interval` (L). Pipelines with no readings are shown as "No reading" and are not counted as Normal.
 
@@ -39,11 +39,28 @@ npm run install:all
 npm run dev
 ```
 
-Open http://localhost:5173 and create an account. The API and WebSocket run on port 4000.
+Open http://localhost:5173 and create an account (stored locally, or in Supabase Auth when it is configured as described below). The API and WebSocket run on port 4000.
 
 All data stays on the computer: the database is PostgreSQL embedded in the app (PGlite) and is stored in `server/data/db/`. A sign-in secret is created once in `server/data/.jwt-secret`. Both are excluded from git. To start again with an empty database, stop the app and delete `server/data/db/`.
 
-Optional: to use a separate PostgreSQL server instead, set `DATABASE_URL` and `JWT_SECRET` (see `.env.example`) before `npm run dev`.
+Optional: to use a separate PostgreSQL server instead, set `DATABASE_URL` and `JWT_SECRET` (see `server/.env.example`) before `npm run dev`.
+
+## Supabase (optional)
+
+The app can use Supabase for sign-in and for the database. Each part is switched on by its own setting, so either part can stay local.
+
+```bash
+cp server/.env.example server/.env
+```
+
+Then edit `server/.env`:
+
+- **Sign-in:** `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_JWKS_URL` (already filled in for this project). The login page then signs in with Supabase Auth. The server checks each Supabase access token against the project's public keys (`@supabase/server`) and then sets its own session cookie. A Supabase account is linked to an existing local account with the same email. If email confirmation is on in Supabase, a new account must be confirmed from the email before the first sign-in.
+- **Database:** `SUPABASE_DB_URL`, the "Session pooler" connection string from the Supabase **Connect** dialog, with the database password filled in. On start the server creates the tables in the `public` schema and loads the pipeline network and settings. Row Level Security is switched on for every table with no policies, so the browser cannot read the tables through Supabase's public Data API; only this server, which connects as the database owner, can.
+- **SSL:** the connection string from Supabase works as copied. If "Enforce SSL" is on in Supabase, download the CA certificate (Project Settings → Database → SSL) and add `?sslmode=verify-full&sslrootcert=/full/path/to/prod-ca-2021.crt` to `SUPABASE_DB_URL`.
+- The Supabase secret key (`sb_secret_...`) is not used and must not be put in any file.
+
+The terminal shows which database and sign-in method are in use when the server starts. Without `SUPABASE_DB_URL` the data stays in the embedded local database.
 
 Production: `npm run build` then `npm start`; the server also serves `client/dist`.
 

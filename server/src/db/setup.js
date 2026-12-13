@@ -1,3 +1,4 @@
+import '../env.js';
 import { createPool, setupDatabase } from './index.js';
 
 const pool = createPool();

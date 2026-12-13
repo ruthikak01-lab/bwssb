@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { api, useApp } from '../lib.jsx';
+import { useEffect, useState } from 'react';
+import { api, useApp, getAuthConfig } from '../lib.jsx';
 import { Icon, ErrorNote } from '../components/ui.jsx';
 
 export default function Login() {
@@ -8,12 +8,29 @@ export default function Login() {
   const [form, setForm] = useState({ name: '', email: '', password: '' });
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState(null);
+  const [config, setConfig] = useState(null);
   const set = k => e => setForm(f => ({ ...f, [k]: e.target.value }));
+
+  useEffect(() => { getAuthConfig().then(setConfig, setError); }, []);
+
+  // Supabase Auth: sign in with Supabase, then exchange its token for this app's session.
+  const supabaseSubmit = async supabase => {
+    const { data, error: err } = mode === 'login'
+      ? await supabase.auth.signInWithPassword({ email: form.email, password: form.password })
+      : await supabase.auth.signUp({ email: form.email, password: form.password, options: { data: { name: form.name } } });
+    if (err) throw err;
+    if (!data.session) { setNotice('Account created. Confirm it from the email Supabase sent, then sign in.'); setMode('login'); return; }
+    setUser(await api('/auth/supabase', { method: 'POST', body: { access_token: data.session.access_token } }));
+  };
 
   const submit = async e => {
     e.preventDefault();
-    setBusy(true); setError(null);
-    try { setUser(await api(mode === 'login' ? '/auth/login' : '/auth/register', { method: 'POST', body: form })); }
+    setBusy(true); setError(null); setNotice(null);
+    try {
+      if (config.supabase) await supabaseSubmit(config.supabase);
+      else setUser(await api(mode === 'login' ? '/auth/login' : '/auth/register', { method: 'POST', body: form }));
+    }
     catch (err) { setError(err); }
     finally { setBusy(false); }
   };
@@ -46,7 +63,9 @@ export default function Login() {
             {mode === 'register' && <p className="text-xs text-ink-muted mt-1">At least 8 characters.</p>}
           </div>
           <ErrorNote error={error} />
-          <button className="btn btn-primary w-full justify-center" disabled={busy}>{mode === 'login' ? 'Sign in' : 'Create account'}</button>
+          {notice && <p className="rounded-md bg-normal-bg text-normal text-sm px-3 py-2">{notice}</p>}
+          <button className="btn btn-primary w-full justify-center" disabled={busy || !config}>{mode === 'login' ? 'Sign in' : 'Create account'}</button>
+          {config && <p className="text-xs text-ink-muted text-center">{config.supabase ? 'Sign-in by Supabase Auth' : 'Local account on this server'}</p>}
         </form>
       </section>
     </div>

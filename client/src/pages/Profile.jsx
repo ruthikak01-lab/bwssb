@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { api, useApp, fmtTime } from '../lib.jsx';
+import { api, useApp, fmtTime, signOut } from '../lib.jsx';
 import { PageHeader, ErrorNote } from '../components/ui.jsx';
 
 export default function Profile() {
@@ -25,7 +25,7 @@ export default function Profile() {
         {saved && <p className="text-sm text-normal">Profile saved.</p>}
         <div className="flex gap-2">
           <button className="btn btn-primary">Save</button>
-          <button type="button" className="btn" onClick={async () => { await api('/auth/logout', { method: 'POST' }); setUser(null); }}>Sign out</button>
+          <button type="button" className="btn" onClick={async () => { await signOut(); setUser(null); }}>Sign out</button>
         </div>
       </form>
     </>

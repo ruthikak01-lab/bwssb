@@ -1,6 +1,18 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import { verifyCredentials } from '@supabase/server/core';
+import { fromSupabaseUrl } from '@supabase/server';
 import { HttpError } from './services.js';
+
+// Supabase Auth is used when SUPABASE_URL is set; otherwise local email and password.
+export const supabaseAuthEnabled = () => Boolean(process.env.SUPABASE_URL);
+
+export function checkSupabaseAuthConfig() {
+  if (!supabaseAuthEnabled()) return;
+  const missing = ['SUPABASE_PUBLISHABLE_KEY'].filter(k => !process.env[k]);
+  if (!process.env.SUPABASE_JWKS_URL && !process.env.SUPABASE_JWKS) missing.push('SUPABASE_JWKS_URL');
+  if (missing.length) throw new Error(`SUPABASE_URL is set but ${missing.join(' and ')} is missing`);
+}
 
 export const COOKIE = 'bwssd_token';
 const secret = () => {
@@ -28,7 +40,35 @@ export function authRoutes(router, pool) {
     res.json(publicUser(user));
   };
 
-  router.post('/auth/register', async (req, res) => {
+  // Tells the browser which sign-in to show. The publishable key is meant for browsers.
+  router.get('/auth/config', (_req, res) => {
+    res.json(supabaseAuthEnabled()
+      ? { mode: 'supabase', supabase: { url: process.env.SUPABASE_URL, publishableKey: process.env.SUPABASE_PUBLISHABLE_KEY } }
+      : { mode: 'local' });
+  });
+
+  // Exchanges a Supabase Auth access token for this app's session cookie.
+  router.post('/auth/supabase', async (req, res) => {
+    if (!supabaseAuthEnabled()) throw new HttpError(400, 'Supabase sign-in is not configured');
+    const { data: auth, error } = await verifyCredentials(
+      { token: String(req.body.access_token || '') || null, apikey: null },
+      { auth: 'user', issuer: fromSupabaseUrl(process.env.SUPABASE_URL) },
+    );
+    if (error) throw new HttpError(401, 'Supabase sign-in could not be verified');
+    const claims = auth.userClaims;
+    const email = String(claims.email || '').toLowerCase();
+    if (!email) throw new HttpError(400, 'Supabase account has no email address');
+    const name = String(claims.userMetadata?.name || '').trim() || email.split('@')[0];
+    // Link to an existing account with the same email (created with local sign-in), or create one.
+    let { rows: [user] } = await pool.query('SELECT * FROM users WHERE auth_id = $1', [claims.id]);
+    if (!user) ({ rows: [user] } = await pool.query('UPDATE users SET auth_id = $1 WHERE email = $2 AND auth_id IS NULL RETURNING *', [claims.id, email]));
+    if (!user) ({ rows: [user] } = await pool.query('INSERT INTO users (auth_id, email, name) VALUES ($1,$2,$3) RETURNING *', [claims.id, email, name]));
+    signIn(res, user);
+  });
+
+  const localOnly = (_req, _res, next) => next(supabaseAuthEnabled() ? new HttpError(400, 'This server uses Supabase sign-in') : undefined);
+
+  router.post('/auth/register', localOnly, async (req, res) => {
     const email = String(req.body.email || '').trim().toLowerCase();
     const name = String(req.body.name || '').trim();
     const password = String(req.body.password || '');
@@ -42,10 +82,10 @@ export function authRoutes(router, pool) {
     signIn(res, user);
   });
 
-  router.post('/auth/login', async (req, res) => {
+  router.post('/auth/login', localOnly, async (req, res) => {
     const email = String(req.body.email || '').trim().toLowerCase();
     const { rows: [user] } = await pool.query('SELECT * FROM users WHERE email = $1', [email]);
-    if (!user || !(await bcrypt.compare(String(req.body.password || ''), user.password_hash))) throw new HttpError(401, 'Incorrect email or password');
+    if (!user?.password_hash || !(await bcrypt.compare(String(req.body.password || ''), user.password_hash))) throw new HttpError(401, 'Incorrect email or password');
     signIn(res, user);
   });
 
