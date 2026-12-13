@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { createClient } from '@supabase/supabase-js';
+import { createBrowserClient } from '@supabase/ssr';
 
 // ----- API -----
 export async function api(path, { method = 'GET', body } = {}) {
@@ -16,12 +16,13 @@ export async function api(path, { method = 'GET', body } = {}) {
 
 // ----- Sign-in mode -----
 // The server says whether it uses Supabase Auth (and gives the project URL and
-// publishable key) or local email and password.
+// publishable key) or local email and password. The Supabase browser client
+// from @supabase/ssr keeps the Supabase session in cookies.
 let authConfig;
 export async function getAuthConfig() {
   authConfig ||= api('/auth/config').then(c => ({
     ...c,
-    supabase: c.mode === 'supabase' ? createClient(c.supabase.url, c.supabase.publishableKey) : null,
+    supabase: c.mode === 'supabase' ? createBrowserClient(c.supabase.url, c.supabase.publishableKey) : null,
   })).catch(err => { authConfig = null; throw err; });
   return authConfig;
 }
