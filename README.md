@@ -17,7 +17,7 @@ Simulate damage → readings → detection (flow, pressure, vibration) → zone 
 
 | Topic | Decision | Source |
 |---|---|---|
-| Stack | React + Vite + Tailwind, Node + Express, PostgreSQL, WebSocket | Project documentation §14 |
+| Stack | React + Vite + Tailwind, Node + Express, PostgreSQL (embedded PGlite by default), WebSocket | Project documentation §14 |
 | Network | 88 pipelines, 89 nodes (16 junctions), 44 sensors, extracted unchanged from the lab generator | `server/scripts/extract-network.mjs` |
 | Detection limits | Water loss > 12 %, pressure < 2.5 bar, vibration > 4.2 mm/s (editable in Settings) | Stitch "Leak Detection Rules" screen |
 | Severity | 0 breaches = Normal, 1 = Suspicious, 2 or more = Critical | Chosen by project owner |
@@ -29,26 +29,31 @@ Water loss: `flow difference = incoming − outgoing` (L/min); `estimated volume
 
 ## Running locally
 
-Requirements: Node 20+, PostgreSQL 14+.
+Requirements: Node 20 or newer. No database server is needed.
 
 ```bash
-createdb bwssd                       # or create a database another way
-cp .env.example server/.env          # then edit values
-export $(cat server/.env | xargs)    # or set the variables in your shell
+git clone https://github.com/ruthikak01-lab/bwssb.git
+cd bwssb
+git checkout feature/bwssd-fullstack
 npm run install:all
-npm run db:setup                     # creates tables and loads the network
-npm run dev                          # API + WebSocket on :4000 and UI on :5173 (proxies /api and /ws)
+npm run dev
 ```
+
+Open http://localhost:5173 and create an account. The API and WebSocket run on port 4000.
+
+All data stays on the computer: the database is PostgreSQL embedded in the app (PGlite) and is stored in `server/data/db/`. A sign-in secret is created once in `server/data/.jwt-secret`. Both are excluded from git. To start again with an empty database, stop the app and delete `server/data/db/`.
+
+Optional: to use a separate PostgreSQL server instead, set `DATABASE_URL` and `JWT_SECRET` (see `.env.example`) before `npm run dev`.
 
 Production: `npm run build` then `npm start`; the server also serves `client/dist`.
 
 ## Tests
 
 ```bash
-TEST_DATABASE_URL=postgres://user:pass@localhost:5432/bwssd_test npm test
+npm test
 ```
 
-`TEST_DATABASE_URL` must point to a disposable database: the workflow test drops and recreates its schema. Unit tests for the detection engine run without a database.
+The workflow test uses a temporary in-memory database. To test against PostgreSQL, set `TEST_DATABASE_URL` to a disposable database: the test drops and recreates its schema.
 
 ## Layout
 

@@ -1,4 +1,5 @@
 import pg from 'pg';
+import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -16,12 +17,38 @@ const DEFAULT_CONFIG = [
   ['monitoring_interval_min', 30, 'min', 'Monitoring interval; readings older than this are shown as stale and loss volume is estimated over it'],
 ];
 
+// Default local data folder for the embedded database (no database server needed).
+export const LOCAL_DATA_DIR = join(here, '../../data/db');
+
+// With DATABASE_URL set, connects to that PostgreSQL server. Otherwise uses
+// PGlite, PostgreSQL embedded in the app, storing data in LOCAL_DATA_DIR
+// (or in memory for 'memory://').
 export function createPool(connectionString = process.env.DATABASE_URL) {
-  if (!connectionString) throw new Error('DATABASE_URL is not set');
-  return new pg.Pool({ connectionString });
+  if (connectionString && /^postgres(ql)?:\/\//.test(connectionString)) return new pg.Pool({ connectionString });
+  return createEmbeddedPool(connectionString || LOCAL_DATA_DIR);
+}
+
+// Wraps PGlite in the small part of the pg.Pool interface this app uses.
+// PGlite has one connection, so queries and transactions run one at a time.
+function createEmbeddedPool(dataDir) {
+  const db = new PGlite(dataDir);
+  let lock = Promise.resolve();
+  const exclusive = fn => { const run = lock.then(fn); lock = run.catch(() => {}); return run; };
+  // Parameterised SQL uses query(); SQL without parameters uses exec(), which
+  // allows several statements (such as schema.sql) in one call.
+  const run = async (target, sql, params) => {
+    const r = params?.length ? await target.query(sql, params) : (await target.exec(sql)).at(-1) || { rows: [] };
+    return { rows: r.rows, rowCount: r.affectedRows ?? r.rows.length };
+  };
+  return {
+    query: (sql, params) => exclusive(() => run(db, sql, params)),
+    transaction: fn => exclusive(() => db.transaction(t => fn({ query: (sql, params) => run(t, sql, params) }))),
+    end: () => db.close(),
+  };
 }
 
 export async function tx(pool, fn) {
+  if (pool.transaction) return pool.transaction(fn);
   const client = await pool.connect();
   try {
     await client.query('BEGIN');

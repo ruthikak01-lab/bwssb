@@ -1,5 +1,6 @@
 // End-to-end API test of the core workflow (documentation 15.2 and 15.3).
-// Requires a disposable PostgreSQL database in TEST_DATABASE_URL; it is wiped.
+// Uses an in-memory embedded database, or the disposable PostgreSQL database
+// in TEST_DATABASE_URL if set (it is wiped).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -7,7 +8,7 @@ import { createPool, setupDatabase } from '../src/db/index.js';
 import { createApp } from '../src/app.js';
 import { attachRealtime } from '../src/realtime.js';
 
-const url = process.env.TEST_DATABASE_URL;
+const url = process.env.TEST_DATABASE_URL || 'memory://';
 process.env.JWT_SECRET ||= 'test-only-secret';
 
 let pool, server, base, cookie = '';
@@ -26,7 +27,6 @@ const call = async (method, path, body) => {
 const normal = { incoming_flow_lpm: 100, outgoing_flow_lpm: 98, pressure_bar: 3, vibration_mms: 1 };
 
 before(async () => {
-  if (!url) return;
   pool = createPool(url);
   await pool.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
   await setupDatabase(pool);
@@ -41,7 +41,7 @@ after(async () => {
   await pool?.end();
 });
 
-test('core workflow: simulate, detect, alert, repair, verify, resolve', { skip: !url && 'TEST_DATABASE_URL not set' }, async () => {
+test('core workflow: simulate, detect, alert, repair, verify, resolve', async () => {
   assert.equal((await call('GET', '/areas')).status, 401, 'API requires sign-in');
 
   assert.equal((await call('POST', '/auth/register', { name: 'Test Staff', email: 'staff@example.test', password: 'password123' })).status, 200);
@@ -109,7 +109,7 @@ test('core workflow: simulate, detect, alert, repair, verify, resolve', { skip: 
   assert.equal(summary.normal, 1);
 });
 
-test('failed verification keeps the issue open', { skip: !url && 'TEST_DATABASE_URL not set' }, async () => {
+test('failed verification keeps the issue open', async () => {
   const pipe = (await call('GET', '/areas/indiranagar/network')).body.pipelines[5];
   const r = await call('POST', '/simulation/run', { pipeline_id: pipe.id, damage_enabled: false, ...normal, vibration_mms: 6 });
   assert.equal(r.body.zone, 'suspicious');
